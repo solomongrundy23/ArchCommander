@@ -32,4 +32,11 @@ public partial class App : Application
         "Dark" => ElementTheme.Dark,
         _ => ElementTheme.Default
     };
+
+    /// <summary>Каталог активной панели главного окна.</summary>
+    public static string ActivePanelPath => (MainWindow as ArchCommander.MainWindow)?.ActivePanelPath ?? string.Empty;
+
+    /// <summary>Файлы, выбранные в активной панели.</summary>
+    public static IReadOnlyList<string> ActivePanelSelectedFiles =>
+        (MainWindow as ArchCommander.MainWindow)?.ActivePanelSelectedFiles ?? Array.Empty<string>();
 }

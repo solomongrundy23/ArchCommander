@@ -1084,6 +1084,13 @@ public sealed partial class MainWindow : Window
         OperationNotifier.SyncJobs(OperationManager.Instance.Jobs);
     }
 
+    /// <summary>Каталог активной панели (для FTP-клиента).</summary>
+    public string ActivePanelPath => _activePanel.CurrentPath;
+
+    /// <summary>Файлы, выбранные в активной панели (для загрузки на FTP).</summary>
+    public IReadOnlyList<string> ActivePanelSelectedFiles =>
+        _activePanel.GetTargets().Where(t => !t.IsDirectory).Select(t => t.FullPath).ToList();
+
     private void UpdateBackgroundIndicator()
     {
         int active = OperationManager.Instance.ActiveCount;
@@ -1617,10 +1624,15 @@ public sealed partial class MainWindow : Window
               • Пока идёт операция, компьютер не уходит в сон (Power Request,
                 как у Проводника; видно в powercfg /requests).
 
+            Сеть (кнопка «Сеть» на панели инструментов):
+              • «Подключить сетевую папку (SMB)…» — \\сервер\ресурс с логином и паролем,
+                папка открывается в активной панели как обычный каталог;
+              • «FTP-клиент…» — FTP/FTPS: подключение, навигация, скачивание в панель
+                и загрузка из панели (передачи идут через очередь фоновых операций).
+
             Фоновые операции:
               • кнопка «Фон» в диалоге копирования/перемещения — операция сразу
-                уходит в очередь и выполняется в фоне;
-              • кнопка «В фон» в окне прогресса — продолжить текущую операцию в фоне;
+                уходит в очередь и выполняется в фоне;              • кнопка «В фон» в окне прогресса — продолжить текущую операцию в фоне;
               • операции выполняются по одной, остальные ждут в очереди;
               • «Команды → Фоновые операции…» или кнопка в строке состояния —
                 открыть окно очереди (пауза, отмена, скорость, оставшееся время).
@@ -1743,6 +1755,85 @@ public sealed partial class MainWindow : Window
     private void OnSearchClick(object sender, RoutedEventArgs e) => _ = ShowSearchAsync();
 
     private void OnBackgroundOpsClick(object sender, RoutedEventArgs e) => BackgroundOperationsWindow.ShowWindow();
+
+    private void OnFtpClientClick(object sender, RoutedEventArgs e) => FtpWindow.ShowWindow();
+
+    private async void OnSmbConnectClick(object sender, RoutedEventArgs e) => await ShowSmbConnectAsync();
+
+    /// <summary>Диалог подключения к сетевой папке (SMB) с логином и паролем.</summary>
+    private async Task ShowSmbConnectAsync()
+    {
+        var pathBox = new TextBox
+        {
+            Header = "Сетевая папка",
+            PlaceholderText = @"\\сервер\ресурс",
+            Text = @"\\"
+        };
+
+        var userBox = new TextBox
+        {
+            Header = "Пользователь (пусто — текущие учётные данные Windows)",
+            PlaceholderText = @"DOMAIN\user или user"
+        };
+
+        var passwordBox = new PasswordBox { Header = "Пароль" };
+
+        var persistentBox = new CheckBox
+        {
+            Content = "Запомнить подключение (профиль Windows)",
+            IsChecked = true
+        };
+
+        var error = new TextBlock
+        {
+            Foreground = new SolidColorBrush(Color.FromArgb(0xFF, 0xC8, 0x50, 0x50)),
+            TextWrapping = TextWrapping.Wrap,
+            Visibility = Visibility.Collapsed
+        };
+
+        var panel = new StackPanel { Spacing = 10, Width = 420 };
+        panel.Children.Add(pathBox);
+        panel.Children.Add(userBox);
+        panel.Children.Add(passwordBox);
+        panel.Children.Add(persistentBox);
+        panel.Children.Add(error);
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = RootGrid.XamlRoot,
+            RequestedTheme = App.CurrentTheme,
+            Title = "Подключение к сетевой папке",
+            Content = panel,
+            PrimaryButtonText = "Подключить",
+            CloseButtonText = "Отмена",
+            DefaultButton = ContentDialogButton.Primary
+        };
+
+        dialog.PrimaryButtonClick += (s, args) =>
+        {
+            string path = pathBox.Text.Trim();
+            if (path.Length <= 2)
+            {
+                error.Text = @"Укажите путь вида \\сервер\ресурс";
+                error.Visibility = Visibility.Visible;
+                args.Cancel = true;
+                return;
+            }
+
+            var result = NetworkShares.Connect(path, userBox.Text, passwordBox.Password, persistentBox.IsChecked == true);
+            if (!result.Success)
+            {
+                error.Text = result.Message;
+                error.Visibility = Visibility.Visible;
+                args.Cancel = true;
+                return;
+            }
+
+            _ = NavigateActiveAsync(FileSystemService.Normalize(path));
+        };
+
+        await dialog.ShowModalAsync();
+    }
 
     private void OnExplorerClick(object sender, RoutedEventArgs e) => OpenInExplorerSelected();
 

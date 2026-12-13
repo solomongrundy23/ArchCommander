@@ -171,6 +171,9 @@
                 <MenuFlyoutItem Click="OnSearchClick" KeyboardAcceleratorTextOverride="Ctrl+F" Text="Поиск файлов…" />
                 <MenuFlyoutItem Click="OnBackgroundOpsClick" Text="Фоновые операции…" />
                 <MenuFlyoutSeparator />
+                <MenuFlyoutItem Click="OnSmbConnectClick" Text="Подключить сетевую папку (SMB)…" />
+                <MenuFlyoutItem Click="OnFtpClientClick" Text="FTP-клиент…" />
+                <MenuFlyoutSeparator />
                 <MenuFlyoutItem Click="OnExplorerClick" Text="Показать в проводнике" />
                 <MenuFlyoutItem Click="OnConsoleClick" Text="Открыть командную строку здесь" />
                 <MenuFlyoutSeparator />
@@ -313,6 +316,28 @@
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE734;" />
                         <TextBlock Text="Избранное" />
+                    </StackPanel>
+                </Button>
+
+                <Border
+                    Width="1"
+                    Margin="4,2,4,2"
+                    Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                <Button
+                    x:Name="NetworkButton"
+                    AutomationProperties.Name="Сеть: SMB и FTP"
+                    Padding="8,4,8,4"
+                    ToolTipService.ToolTip="Подключение к сетевым папкам (SMB) и FTP-серверам">
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuFlyoutItem Click="OnSmbConnectClick" Text="Подключить сетевую папку (SMB)…" />
+                            <MenuFlyoutItem Click="OnFtpClientClick" Text="FTP-клиент…" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontSize="14" Glyph="&#xE774;" />
+                        <TextBlock Text="Сеть" />
                     </StackPanel>
                 </Button>
             </StackPanel>
