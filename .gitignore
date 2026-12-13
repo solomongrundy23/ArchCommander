@@ -1,0 +1,13 @@
+# Сборочные артефакты
+bin/
+obj/
+publish/
+installer/Output/
+*.user
+.vs/
+.idea/
+
+# Локальные настройки и логи
+*.log
+installer/payload/
+

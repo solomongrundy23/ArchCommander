@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog
+    x:Class="ArchCommander.Dialogs.CopyMoveDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Title="Копирование"
+    CloseButtonText="Отмена"
+    DefaultButton="Primary"
+    PrimaryButtonClick="OnPrimaryButtonClick"
+    PrimaryButtonText="Выполнить"
+    SecondaryButtonClick="OnSecondaryButtonClick"
+    SecondaryButtonText="Фон">
+
+    <StackPanel Width="460" Spacing="12">
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <TextBox
+                x:Name="TargetBox"
+                Header="Каталог назначения"
+                FontFamily="Consolas" />
+
+            <Button
+                Grid.Column="1"
+                VerticalAlignment="Bottom"
+                Click="OnBrowseClick"
+                Content="Обзор…" />
+        </Grid>
+
+        <ComboBox
+            x:Name="PolicyCombo"
+            HorizontalAlignment="Stretch"
+            Header="При совпадении имён"
+            SelectedIndex="0">
+            <ComboBoxItem Content="Спрашивать" />
+            <ComboBoxItem Content="Перезаписывать" />
+            <ComboBoxItem Content="Пропускать" />
+            <ComboBoxItem Content="Переименовать копию" />
+        </ComboBox>
+
+        <TextBlock
+            x:Name="InfoText"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            TextWrapping="Wrap" />
+    </StackPanel>
+</ContentDialog>

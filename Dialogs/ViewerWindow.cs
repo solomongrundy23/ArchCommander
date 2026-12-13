@@ -1,0 +1,254 @@
+using System.IO;
+using System.Text;
+using ArchCommander.Services;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.Graphics;
+
+namespace ArchCommander.Dialogs;
+
+/// <summary>Встроенная программа просмотра (F3): текст, hex-дамп или изображение.</summary>
+public sealed class ViewerWindow : Window
+{
+    private static readonly string[] ImageExtensions =
+    {
+        ".bmp", ".gif", ".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".ico"
+    };
+
+    private const int MaxTextBytes = 2 * 1024 * 1024;
+    private const int MaxHexBytes = 64 * 1024;
+
+    public ViewerWindow(string path)
+    {
+        Title = $"{Path.GetFileName(path)} — просмотр";
+
+        var grid = new Grid();
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+        var header = new TextBlock
+        {
+            Text = path,
+            FontSize = 12,
+            Opacity = 0.7,
+            Margin = new Thickness(12, 6, 12, 6),
+            TextTrimming = TextTrimming.CharacterEllipsis
+        };
+        grid.Children.Add(header);
+
+        try
+        {
+            string extension = Path.GetExtension(path).ToLowerInvariant();
+            FrameworkElement content;
+
+            if (ImageExtensions.Contains(extension))
+            {
+                content = CreateImageContent(path);
+            }
+            else
+            {
+                content = CreateTextContent(path);
+            }
+
+            Grid.SetRow(content, 1);
+            grid.Children.Add(content);
+        }
+        catch (Exception ex)
+        {
+            var error = new TextBlock
+            {
+                Text = $"Не удалось открыть файл:\n{ex.Message}",
+                Margin = new Thickness(16),
+                TextWrapping = TextWrapping.Wrap
+            };
+            Grid.SetRow(error, 1);
+            grid.Children.Add(error);
+        }
+
+        Content = grid;
+
+        if (grid is FrameworkElement root)
+        {
+            root.RequestedTheme = App.CurrentTheme;
+            root.Opacity = 0;
+            UiAnimations.FadeIn(root, 200);
+        }
+
+        try
+        {
+            AppWindow.Resize(new SizeInt32(1000, 700));
+        }
+        catch
+        {
+            // размер окна не критичен
+        }
+    }
+
+    private static FrameworkElement CreateImageContent(string path)
+    {
+        var image = new Image
+        {
+            Source = new BitmapImage(new Uri(path)),
+            Stretch = Stretch.Uniform
+        };
+
+        return new ScrollViewer
+        {
+            Content = image,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            ZoomMode = ZoomMode.Enabled,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center
+        };
+    }
+
+    private static FrameworkElement CreateTextContent(string path)
+    {
+        string text = ReadPreview(path, out bool truncated, out bool isBinary, out string encodingName);
+
+        var header = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 12,
+            Margin = new Thickness(12, 0, 12, 6)
+        };
+        header.Children.Add(new TextBlock
+        {
+            Text = isBinary ? "Двоичный файл (hex)" : $"Кодировка: {encodingName}",
+            FontSize = 11,
+            Opacity = 0.7
+        });
+        header.Children.Add(new TextBlock
+        {
+            Text = truncated ? "(показаны первые мегабайты)" : string.Empty,
+            FontSize = 11,
+            Opacity = 0.7
+        });
+
+        var viewer = new TextBox
+        {
+            Text = text,
+            IsReadOnly = true,
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.NoWrap,
+            FontFamily = new FontFamily("Consolas"),
+            FontSize = 13,
+            BorderThickness = new Thickness(0),
+            IsSpellCheckEnabled = false,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch
+        };
+
+        var grid = new Grid();
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        grid.Children.Add(header);
+        Grid.SetRow(viewer, 1);
+        grid.Children.Add(viewer);
+        return grid;
+    }
+
+    private static string ReadPreview(string path, out bool truncated, out bool isBinary, out string encodingName)
+    {
+        using var stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+
+        truncated = stream.Length > MaxTextBytes;
+        int length = (int)Math.Min(stream.Length, MaxTextBytes);
+        var bytes = new byte[length];
+        stream.ReadExactly(bytes, 0, length);
+
+        isBinary = false;
+        int probe = Math.Min(bytes.Length, 8192);
+        for (int i = 0; i < probe; i++)
+        {
+            if (bytes[i] == 0)
+            {
+                isBinary = true;
+                break;
+            }
+        }
+
+        if (isBinary)
+        {
+            encodingName = "binary";
+            int dumpLength = Math.Min(bytes.Length, MaxHexBytes);
+            return BuildHexDump(bytes, dumpLength);
+        }
+
+        Encoding encoding = DetectEncoding(bytes, out encodingName);
+        return encoding.GetString(bytes);
+    }
+
+    private static Encoding DetectEncoding(byte[] bytes, out string name)
+    {
+        if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
+        {
+            name = "UTF-8 (BOM)";
+            return new UTF8Encoding(true);
+        }
+
+        if (bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE)
+        {
+            name = "UTF-16 LE";
+            return Encoding.Unicode;
+        }
+
+        if (bytes.Length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF)
+        {
+            name = "UTF-16 BE";
+            return Encoding.BigEndianUnicode;
+        }
+
+        try
+        {
+            var strict = new UTF8Encoding(false, true);
+            strict.GetString(bytes);
+            name = "UTF-8";
+            return new UTF8Encoding(false);
+        }
+        catch
+        {
+            try
+            {
+                Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+                name = "Windows-1251";
+                return Encoding.GetEncoding(1251);
+            }
+            catch
+            {
+                name = "Latin-1";
+                return Encoding.Latin1;
+            }
+        }
+    }
+
+    private static string BuildHexDump(byte[] bytes, int length)
+    {
+        var builder = new StringBuilder(length * 4);
+        for (int offset = 0; offset < length; offset += 16)
+        {
+            builder.Append(offset.ToString("X8")).Append("  ");
+
+            for (int i = 0; i < 16; i++)
+            {
+                if (offset + i < length) builder.Append(bytes[offset + i].ToString("X2")).Append(' ');
+                else builder.Append("   ");
+            }
+
+            builder.Append(' ');
+
+            for (int i = 0; i < 16 && offset + i < length; i++)
+            {
+                byte b = bytes[offset + i];
+                builder.Append(b is >= 32 and < 127 ? (char)b : '.');
+            }
+
+            builder.AppendLine();
+        }
+
+        return builder.ToString();
+    }
+}
