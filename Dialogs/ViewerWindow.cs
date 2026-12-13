@@ -3,13 +3,20 @@ using System.Text;
 using ArchCommander.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Graphics;
+using Windows.Media.Core;
+using Windows.Media.Playback;
+using Windows.System;
 
 namespace ArchCommander.Dialogs;
 
-/// <summary>Встроенная программа просмотра (F3): текст, hex-дамп или изображение.</summary>
+/// <summary>
+/// Встроенная программа просмотра (F3): текст, hex-дамп, изображение,
+/// а также аудио и видео (со встроенным проигрывателем).
+/// </summary>
 public sealed class ViewerWindow : Window
 {
     private static readonly string[] ImageExtensions =
@@ -17,8 +24,20 @@ public sealed class ViewerWindow : Window
         ".bmp", ".gif", ".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".ico"
     };
 
+    private static readonly string[] AudioExtensions =
+    {
+        ".mp3", ".wav", ".wma", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".aiff", ".ape"
+    };
+
+    private static readonly string[] VideoExtensions =
+    {
+        ".mp4", ".mkv", ".avi", ".mov", ".wmv", ".webm", ".m4v", ".mpg", ".mpeg", ".ts", ".m2ts", ".3gp", ".ogv"
+    };
+
     private const int MaxTextBytes = 2 * 1024 * 1024;
     private const int MaxHexBytes = 64 * 1024;
+
+    private MediaPlayer? _player;
 
     public ViewerWindow(string path)
     {
@@ -47,6 +66,14 @@ public sealed class ViewerWindow : Window
             {
                 content = CreateImageContent(path);
             }
+            else if (AudioExtensions.Contains(extension))
+            {
+                content = CreateMediaContent(path, audio: true);
+            }
+            else if (VideoExtensions.Contains(extension))
+            {
+                content = CreateMediaContent(path, audio: false);
+            }
             else
             {
                 content = CreateTextContent(path);
@@ -69,6 +96,8 @@ public sealed class ViewerWindow : Window
 
         Content = grid;
 
+        grid.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(OnViewerKeyDown), true);
+
         if (grid is FrameworkElement root)
         {
             root.RequestedTheme = App.CurrentTheme;
@@ -78,13 +107,179 @@ public sealed class ViewerWindow : Window
 
         try
         {
-            AppWindow.Resize(new SizeInt32(1000, 700));
+            string extension = Path.GetExtension(path).ToLowerInvariant();
+            AppWindow.Resize(new SizeInt32(
+                VideoExtensions.Contains(extension) ? 1100 : 1000,
+                VideoExtensions.Contains(extension) ? 720 : 700));
         }
         catch
         {
             // размер окна не критичен
         }
     }
+
+    private FrameworkElement CreateMediaContent(string path, bool audio)
+    {
+        var source = MediaSource.CreateFromUri(new Uri(path));
+        var player = new MediaPlayer { AutoPlay = true, Source = source };
+        _player = player;
+
+        var element = new MediaPlayerElement
+        {
+            AreTransportControlsEnabled = true,
+            AutoPlay = true,
+            Stretch = audio ? Stretch.None : Stretch.Uniform
+        };
+        element.SetMediaPlayer(player);
+
+        var grid = new Grid();
+        grid.Children.Add(element);
+
+        var error = new TextBlock
+        {
+            Margin = new Thickness(24),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+            TextAlignment = TextAlignment.Center,
+            Visibility = Visibility.Collapsed
+        };
+        grid.Children.Add(error);
+
+        if (audio)
+        {
+            var info = new TextBlock
+            {
+                FontSize = 12,
+                Opacity = 0.7,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                TextAlignment = TextAlignment.Center,
+                Text = "пробел — пауза, ←/→ — ±5 с, Esc — закрыть"
+            };
+
+            var overlay = new StackPanel
+            {
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Spacing = 10,
+                Margin = new Thickness(24, 0, 24, 70),
+                IsHitTestVisible = false
+            };
+            overlay.Children.Add(new FontIcon
+            {
+                Glyph = "\uE8D6",
+                FontSize = 64,
+                Opacity = 0.85,
+                HorizontalAlignment = HorizontalAlignment.Center
+            });
+            overlay.Children.Add(new TextBlock
+            {
+                Text = Path.GetFileName(path),
+                FontSize = 16,
+                TextAlignment = TextAlignment.Center,
+                TextWrapping = TextWrapping.Wrap
+            });
+            overlay.Children.Add(info);
+            grid.Children.Add(overlay);
+
+            player.MediaOpened += (_, _) =>
+            {
+                TimeSpan duration = player.PlaybackSession?.NaturalDuration ?? TimeSpan.Zero;
+                if (duration > TimeSpan.Zero)
+                {
+                    info.Text = $"{FormatTime(duration)} · пробел — пауза, ←/→ — ±5 с";
+                }
+            };        }
+
+        player.MediaFailed += (_, args) =>
+        {
+            error.Text = "Не удалось воспроизвести файл.\n" + args.ErrorMessage +
+                         "\n\nВозможно, для этого формата нужен дополнительный кодек Windows.";
+            error.Visibility = Visibility.Visible;
+        };
+
+        Closed += (_, _) =>
+        {
+            try
+            {
+                player.Pause();
+                player.Dispose();
+            }
+            catch
+            {
+                // плеер уже закрыт
+            }
+
+            try { source.Dispose(); } catch { }
+        };
+
+        return grid;
+    }
+
+    private void OnViewerKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        var player = _player;
+        if (player is null) return;
+
+        switch (e.Key)
+        {
+            case VirtualKey.Space:
+                e.Handled = true;
+                if (player.PlaybackSession?.PlaybackState == MediaPlaybackState.Playing) player.Pause();
+                else player.Play();
+                break;
+
+            case VirtualKey.Left:
+                e.Handled = true;
+                Seek(player, TimeSpan.FromSeconds(-5));
+                break;
+
+            case VirtualKey.Right:
+                e.Handled = true;
+                Seek(player, TimeSpan.FromSeconds(5));
+                break;
+
+            case VirtualKey.Up:
+                e.Handled = true;
+                player.Volume = Math.Min(1, player.Volume + 0.1);
+                break;
+
+            case VirtualKey.Down:
+                e.Handled = true;
+                player.Volume = Math.Max(0, player.Volume - 0.1);
+                break;
+
+            case VirtualKey.Escape:
+                e.Handled = true;
+                Close();
+                break;
+        }
+    }
+
+    private static void Seek(MediaPlayer player, TimeSpan delta)
+    {
+        try
+        {
+            var session = player.PlaybackSession;
+            if (session is null) return;
+
+            TimeSpan target = session.Position + delta;
+            if (target < TimeSpan.Zero) target = TimeSpan.Zero;
+            if (session.NaturalDuration > TimeSpan.Zero && target > session.NaturalDuration)
+            {
+                target = session.NaturalDuration;
+            }
+
+            session.Position = target;
+        }
+        catch
+        {
+            // перемотка недоступна для этого файла
+        }
+    }
+
+    private static string FormatTime(TimeSpan time) =>
+        time.TotalHours >= 1 ? $"{(int)time.TotalHours}:{time.Minutes:00}:{time.Seconds:00}" : $"{time.Minutes}:{time.Seconds:00}";
 
     private static FrameworkElement CreateImageContent(string path)
     {
