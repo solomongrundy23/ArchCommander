@@ -96,8 +96,13 @@ dotnet publish ArchCommander.csproj -c Release -p:Platform=x64 -r win-x64 `
 Установщик (Inno Setup 6):
 
 ```powershell
+dotnet publish ArchCommander.csproj -c Release -p:Platform=x64 -r win-x64 `
+  -p:SelfContained=true -p:WindowsAppSDKSelfContained=true -o installer\payload
+
 iscc installer\ArchCommander.iss
 ```
+
+Готовый файл появится в `installer\Output\ArchCommander-1.0.0-setup.exe`.
 
 ## Лицензия
 
