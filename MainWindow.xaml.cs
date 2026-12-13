@@ -406,16 +406,53 @@ public sealed partial class MainWindow : Window
             if (entry.IsDirectory)
             {
                 _ = panel.NavigateAsync(entry.FullPath);
+                return;
             }
-            else
+
+            // архив открываем как папку
+            if (ArchiveService.IsArchiveFile(entry.FullPath))
             {
-                ShellService.Open(entry.FullPath);
+                _ = panel.NavigateAsync(entry.FullPath);
+                return;
             }
+
+            // файл внутри архива — открываем во встроенном просмотрщике
+            if (panel.IsArchiveMode)
+            {
+                _ = ViewArchiveEntryAsync(panel, entry);
+                return;
+            }
+
+            ShellService.Open(entry.FullPath);
         }
         catch (Exception ex)
         {
             _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, "Не удалось открыть", ex.Message);
         }
+    }
+
+    /// <summary>Распаковывает файл из архива во временный каталог и открывает просмотрщик.</summary>
+    private async Task ViewArchiveEntryAsync(FilePanel panel, FileEntry entry)
+    {
+        string? archive = panel.ArchiveFile;
+        if (archive is null) return;
+
+        string inner = ArchiveService.NormalizeInner(entry.FullPath[archive.Length..]);
+        string tempDirectory = Path.Combine(Path.GetTempPath(), "ArchCommander", "view");
+        Directory.CreateDirectory(tempDirectory);
+
+        string target = Path.Combine(tempDirectory, entry.Name);
+
+        await Task.Run(() =>
+        {
+            byte[] data = ArchiveService.ReadEntry(archive, inner);
+            File.WriteAllBytes(target, data);
+        });
+
+        var viewer = new ViewerWindow(target);
+        _viewerWindows.Add(viewer);
+        viewer.Closed += (_, _) => _viewerWindows.Remove(viewer);
+        viewer.Activate();
     }
 
     private void Panel_StateChanged(object? sender, EventArgs e)
@@ -540,7 +577,7 @@ public sealed partial class MainWindow : Window
         MoveButton.IsEnabled = has;
         DeleteButton.IsEnabled = has;
         PropertiesButton.IsEnabled = single;
-        NewFolderButton.IsEnabled = Directory.Exists(_activePanel.CurrentPath);
+        NewFolderButton.IsEnabled = _activePanel.IsArchiveMode || Directory.Exists(_activePanel.CurrentPath);
     }
 
     // -------------------------------------------------------------- операции
@@ -566,6 +603,13 @@ public sealed partial class MainWindow : Window
 
         if (result is not (ContentDialogResult.Primary or ContentDialogResult.Secondary)) return;
 
+        // из архива — только извлечение в реальный каталог
+        if (_activePanel.IsArchiveMode)
+        {
+            await ExtractFromArchiveAsync(targets, dialog.TargetPath, dialog.RunInBackground);
+            return;
+        }
+
         var paths = targets.Select(t => t.FullPath).ToList();
         await RunOperationAsync(
             "Копирование",
@@ -576,8 +620,39 @@ public sealed partial class MainWindow : Window
             background: dialog.RunInBackground);
     }
 
+    /// <summary>Извлечение выбранных объектов из архива в каталог.</summary>
+    private async Task ExtractFromArchiveAsync(IReadOnlyList<FileEntry> targets, string targetDirectory, bool background)
+    {
+        string? archive = _activePanel.ArchiveFile;
+        if (archive is null) return;
+
+        string root = archive;
+        var inner = targets
+            .Select(t => ArchiveService.NormalizeInner(t.FullPath[root.Length..]))
+            .Where(p => p.Length > 0)
+            .ToList();
+
+        if (inner.Count == 0) return;
+
+        string target = FileSystemService.Normalize(targetDirectory);
+        if (string.IsNullOrEmpty(target) || !Directory.Exists(target))
+        {
+            await DialogHelper.MessageAsync(RootGrid.XamlRoot, "Копирование", "Каталог назначения недоступен.");
+            return;
+        }
+
+        await RunOperationAsync(
+            "Извлечение из архива",
+            $"{Formatting.FormatCount(targets.Count, "объект", "объекта", "объектов")} → {target}",
+            OperationKind.Copy,
+            (progress, _, token, pause) => ArchiveService.ExtractAsync(archive, inner, target, progress, token, pause),
+            background: background);
+    }
+
     private async Task MoveSelectedAsync()
     {
+        if (await BlockInArchiveAsync("перемещение")) return;
+
         var targets = _activePanel.GetTargets();
         if (targets.Count == 0) return;
 
@@ -608,6 +683,8 @@ public sealed partial class MainWindow : Window
 
     private async Task DeleteSelectedAsync(bool permanent)
     {
+        if (await BlockInArchiveAsync("удаление")) return;
+
         var targets = _activePanel.GetTargets();
         if (targets.Count == 0) return;
 
@@ -638,6 +715,8 @@ public sealed partial class MainWindow : Window
 
     private async Task RenameSelectedAsync()
     {
+        if (await BlockInArchiveAsync("переименование")) return;
+
         var targets = _activePanel.GetTargets();
         if (targets.Count != 1) return;
 
@@ -677,6 +756,8 @@ public sealed partial class MainWindow : Window
 
     private async Task CreateFolderAsync()
     {
+        if (await BlockInArchiveAsync("создание каталога")) return;
+
         string baseDirectory = _activePanel.CurrentPath;
         if (!Directory.Exists(baseDirectory)) return;
 
@@ -727,6 +808,12 @@ public sealed partial class MainWindow : Window
         var target = _activePanel.GetTargets().FirstOrDefault();
         if (target is null) return;
 
+        if (_activePanel.IsArchiveMode && !target.IsDirectory)
+        {
+            _ = ViewArchiveEntryAsync(_activePanel, target);
+            return;
+        }
+
         if (target.IsDirectory)
         {
             _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, "Просмотр",
@@ -752,6 +839,13 @@ public sealed partial class MainWindow : Window
         var target = _activePanel.GetTargets().FirstOrDefault();
         if (target is null || target.IsDirectory) return;
 
+        if (_activePanel.IsArchiveMode)
+        {
+            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, "Архив",
+                "Файл находится внутри архива и доступен только для чтения.\n\nСкопируйте его (F5) в обычный каталог и откройте там.");
+            return;
+        }
+
         try
         {
             ShellService.OpenWithNotepad(target.FullPath);
@@ -765,6 +859,21 @@ public sealed partial class MainWindow : Window
     private void ShowPropertiesSelected()
     {
         var target = _activePanel.GetTargets().FirstOrDefault();
+
+        if (_activePanel.IsArchiveMode)
+        {
+            if (target is null) return;
+
+            string kind = target.IsDirectory ? "Папка в архиве" : "Файл в архиве";
+            string size = target.IsDirectory ? "—" : Formatting.FormatSize(target.Size);
+            string date = target.DateText;
+
+            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, "Свойства",
+                $"{kind}\n\nИмя: {target.Name}\nПуть: {_activePanel.ArchiveInnerPath}\n" +
+                $"Размер: {size}\nИзменён: {date}\n\nАрхив: {_activePanel.ArchiveFile}");
+            return;
+        }
+
         string path = target?.FullPath ?? _activePanel.CurrentPath;
         if (string.IsNullOrEmpty(path)) return;
 
@@ -776,6 +885,17 @@ public sealed partial class MainWindow : Window
         {
             _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, "Свойства", ex.Message);
         }
+    }
+
+    /// <summary>Архив доступен только для чтения — предупреждаем и блокируем операцию.</summary>
+    private async Task<bool> BlockInArchiveAsync(string action)
+    {
+        if (!_activePanel.IsArchiveMode) return false;
+
+        await DialogHelper.MessageAsync(RootGrid.XamlRoot, "Архив",
+            $"Архив открыт только для чтения.\n\n{char.ToUpper(action[0])}{action[1..]} недоступно. " +
+            "Скопируйте нужные файлы (F5) в обычный каталог — там их можно изменять.");
+        return true;
     }
 
     private void OpenInExplorerSelected()

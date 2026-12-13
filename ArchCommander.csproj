@@ -20,9 +20,9 @@
     <AssemblyTitle>ArchCommander</AssemblyTitle>
     <Description>Двухпанельный файловый менеджер для Windows</Description>
     <Company>ArchCommander</Company>
-    <Version>1.4.0</Version>
-    <FileVersion>1.4.0.0</FileVersion>
-    <AssemblyVersion>1.4.0.0</AssemblyVersion>
+    <Version>1.5.0</Version>
+    <FileVersion>1.5.0.0</FileVersion>
+    <AssemblyVersion>1.5.0.0</AssemblyVersion>
     <DefaultLanguage>ru-RU</DefaultLanguage>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
@@ -30,6 +30,7 @@
   <ItemGroup>
     <PackageReference Include="FluentFTP" Version="55.1.0" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
+    <PackageReference Include="SharpCompress" Version="0.50.12" />
   </ItemGroup>
 
   <ItemGroup>

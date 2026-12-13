@@ -164,6 +164,99 @@ public sealed partial class FilePanel : UserControl
 
     public string CurrentPath { get; private set; } = string.Empty;
 
+    /// <summary>Файл архива, открытого в панели (null — обычный каталог).</summary>
+    public string? ArchiveFile { get; private set; }
+
+    /// <summary>Путь внутри архива ('' — корень архива).</summary>
+    public string ArchiveInnerPath { get; private set; } = string.Empty;
+
+    public bool IsArchiveMode => ArchiveFile is not null;
+
+    /// <summary>Открывает архив как папку.</summary>
+    private async Task<bool> OpenArchiveAsync(
+        string archiveFile,
+        string innerPath,
+        string displayPath,
+        bool addToHistory,
+        string? selectName)
+    {
+        _navigationCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _navigationCts = cts;
+
+        ShowLoading("Чтение архива…");
+
+        List<FileEntry> entries;
+        try
+        {
+            SortColumn sortColumn = _sortColumn;
+            bool sortDescending = _sortDescending;
+
+            entries = await Task.Run(() =>
+            {
+                List<FileEntry> list = ArchiveService.Enumerate(archiveFile, innerPath);
+                FileSystemService.Sort(list, sortColumn, sortDescending);
+
+                string? parentPath = string.IsNullOrEmpty(innerPath)
+                    ? Path.GetDirectoryName(archiveFile)
+                    : ArchiveService.BuildPath(archiveFile, ParentInner(innerPath));
+
+                if (!string.IsNullOrEmpty(parentPath))
+                {
+                    list.Insert(0, new FileEntry
+                    {
+                        Name = "..",
+                        FullPath = parentPath,
+                        IsDirectory = true,
+                        IsParent = true
+                    });
+                }
+
+                return list;
+            }, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            HideLoading();
+            return false;
+        }
+        catch (Exception ex)
+        {
+            HideLoading();
+            NavigationFailed?.Invoke(this, $"Не удалось открыть архив:\n{ex.Message}");
+            return false;
+        }
+
+        if (cts.IsCancellationRequested)
+        {
+            HideLoading();
+            return false;
+        }
+
+        ArchiveFile = archiveFile;
+        ArchiveInnerPath = innerPath;
+        CurrentPath = displayPath;
+        _entries = entries;
+
+        if (addToHistory)
+        {
+            PushHistory(displayPath);
+        }
+
+        Rebind(selectName, restoreSelection: false);
+        UpdatePathUi();
+        HideLoading();
+        PathChanged?.Invoke(this, EventArgs.Empty);
+        RaiseStateChanged();
+        return true;
+    }
+
+    private static string ParentInner(string innerPath)
+    {
+        int index = innerPath.LastIndexOf('/');
+        return index <= 0 ? string.Empty : innerPath[..index];
+    }
+
     public event EventHandler? PathChanged;
 
     public string StatusText { get; private set; } = string.Empty;
@@ -238,6 +331,12 @@ public sealed partial class FilePanel : UserControl
         string normalized = FileSystemService.Normalize(path);
         if (string.IsNullOrEmpty(normalized)) return false;
 
+        // путь внутри архива: «C:\dir\file.zip\sub\file.txt»
+        if (ArchiveService.TrySplit(normalized, out string archiveFile, out string archiveInner))
+        {
+            return await OpenArchiveAsync(archiveFile, archiveInner, normalized, addToHistory, selectName);
+        }
+
         if (!Directory.Exists(normalized))
         {
             string? parent = FileSystemService.GetParent(normalized);
@@ -306,6 +405,8 @@ public sealed partial class FilePanel : UserControl
 
         CurrentPath = normalized;
         _entries = entries;
+        ArchiveFile = null;
+        ArchiveInnerPath = string.Empty;
 
         if (addToHistory)
         {
@@ -591,6 +692,11 @@ public sealed partial class FilePanel : UserControl
         if (selected.Count > 0)
         {
             text += $" · выделено {selected.Count} ({Formatting.FormatSize(selectedSize)})";
+        }
+
+        if (IsArchiveMode)
+        {
+            text += " · архив, только чтение";
         }
 
         PanelStatus.Text = text;
