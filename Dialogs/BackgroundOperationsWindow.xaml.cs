@@ -27,6 +27,7 @@ public sealed partial class BackgroundOperationsWindow : Window
         Title = "Фоновые операции — ArchCommander";
 
         RootGrid.RequestedTheme = App.CurrentTheme;
+        WindowChrome.Apply(this, WindowChrome.IsLight(App.CurrentTheme));
 
         if (App.AnimationsEnabled)
         {

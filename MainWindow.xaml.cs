@@ -41,6 +41,7 @@ public sealed partial class MainWindow : Window
         _settings = SettingsService.Load();
 
         ApplyWindowSettings();
+        ApplyWindowIcon();
 
         LeftPanel.Activated += Panel_Activated;
         RightPanel.Activated += Panel_Activated;
@@ -72,7 +73,11 @@ public sealed partial class MainWindow : Window
         });
         OperationNotifier.SyncJobs(OperationManager.Instance.Jobs);
 
-        RootGrid.ActualThemeChanged += (_, _) => ApplySurfaces();
+        RootGrid.ActualThemeChanged += (_, _) =>
+        {
+            ApplySurfaces();
+            ApplyTitleBarTheme();
+        };
 
         _activePanel = LeftPanel;
 
@@ -97,8 +102,12 @@ public sealed partial class MainWindow : Window
 
         ApplyBackdrop();
         ApplySurfaces();
+        ApplyTitleBarTheme();
     }
 
+    private void ApplyWindowIcon() => WindowChrome.SetIcon(this);
+
+    private void ApplyTitleBarTheme() => WindowChrome.ApplyTitleBar(this, RootGrid.ActualTheme == ElementTheme.Light);
     private void ApplyBackdrop()
     {
         try

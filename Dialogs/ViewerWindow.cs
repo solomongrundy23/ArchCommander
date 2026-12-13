@@ -101,6 +101,7 @@ public sealed class ViewerWindow : Window
         if (grid is FrameworkElement root)
         {
             root.RequestedTheme = App.CurrentTheme;
+            WindowChrome.Apply(this, WindowChrome.IsLight(App.CurrentTheme));
             root.Opacity = 0;
             UiAnimations.FadeIn(root, 200);
         }
