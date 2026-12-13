@@ -30,6 +30,7 @@ public sealed partial class MainWindow : Window
     private readonly List<Window> _viewerWindows = new();
     private DispatcherTimer? _toastTimer;
     private DispatcherTimer? _diskSpaceTimer;
+    private long _lastDiskRefresh;
 
     private bool _splitterDragging;
     private double _splitterStartX;
@@ -277,7 +278,7 @@ public sealed partial class MainWindow : Window
             _diskSpaceTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
             _diskSpaceTimer.Tick += (_, _) =>
             {
-                UpdateStatusBar();
+                UpdateStatusBar(forceDiskInfo: true);
                 LeftPanel.RefreshDriveListIfClosed();
                 RightPanel.RefreshDriveListIfClosed();
             };
@@ -486,23 +487,46 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void UpdateStatusBar()
+    private void UpdateStatusBar(bool forceDiskInfo = false)
     {
         StatusText.Text = string.IsNullOrEmpty(_activePanel.StatusText) ? "-" : _activePanel.StatusText;
 
-        string leftShort = FileSystemService.GetFreeSpaceShort(LeftPanel.CurrentPath);
-        string rightShort = FileSystemService.GetFreeSpaceShort(RightPanel.CurrentPath);
+        UpdateCommandStates();
 
-        string left = string.IsNullOrEmpty(leftShort) ? "—" : leftShort;
-        string right = string.IsNullOrEmpty(rightShort) ? "—" : rightShort;
+        long now = Environment.TickCount64;
+        if (forceDiskInfo || now - _lastDiskRefresh > 1000)
+        {
+            _lastDiskRefresh = now;
+            _ = UpdateDiskInfoAsync();
+        }
+    }
+
+    /// <summary>Свободное место считается в фоне: недоступный сетевой диск не подвешивает окно.</summary>
+    private async Task UpdateDiskInfoAsync()
+    {
+        string leftPath = LeftPanel.CurrentPath;
+        string rightPath = RightPanel.CurrentPath;
+
+        (string LeftShort, string RightShort, string LeftFull, string RightFull) data;
+        try
+        {
+            data = await Task.Run(() => (
+                FileSystemService.GetFreeSpaceShort(leftPath),
+                FileSystemService.GetFreeSpaceShort(rightPath),
+                FileSystemService.GetFreeSpaceText(leftPath),
+                FileSystemService.GetFreeSpaceText(rightPath)));
+        }
+        catch
+        {
+            return;
+        }
+
+        string left = string.IsNullOrEmpty(data.LeftShort) ? "—" : data.LeftShort;
+        string right = string.IsNullOrEmpty(data.RightShort) ? "—" : data.RightShort;
 
         DiskText.Text = $"Свободно — левая: {left} · правая: {right}";
-
-        string leftFull = FileSystemService.GetFreeSpaceText(LeftPanel.CurrentPath);
-        string rightFull = FileSystemService.GetFreeSpaceText(RightPanel.CurrentPath);
-        ToolTipService.SetToolTip(DiskText, $"Левая панель: {leftFull}\nПравая панель: {rightFull}");
-
-        UpdateCommandStates();
+        ToolTipService.SetToolTip(DiskText,
+            $"Левая панель: {data.LeftFull}\nПравая панель: {data.RightFull}");
     }
 
     private void UpdateCommandStates()

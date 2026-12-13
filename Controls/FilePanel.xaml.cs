@@ -52,6 +52,7 @@ public sealed partial class FilePanel : UserControl
     private bool _rightPressActive;
     private bool _shiftHeld;
     private bool _ctrlHeld;
+    private DispatcherTimer? _loadingTimer;
 
     private SortColumn _sortColumn = SortColumn.Name;
     private bool _sortDescending;
@@ -226,7 +227,7 @@ public sealed partial class FilePanel : UserControl
             // используем цвет по умолчанию
         }
 
-        RefreshDrives();
+        _ = RefreshDrivesAsync();
         UpdateHeaders();
     }
 
@@ -254,36 +255,52 @@ public sealed partial class FilePanel : UserControl
         _navigationCts = cts;
 
         List<FileEntry> entries;
+        ShowLoading("Открытие каталога…");
+
         try
         {
             string mask = _filterMask;
             bool hidden = _showHidden;
-            entries = await Task.Run(() => FileSystemService.Enumerate(normalized, mask, hidden), cts.Token);
-            FileSystemService.Sort(entries, _sortColumn, _sortDescending);
+            SortColumn sortColumn = _sortColumn;
+            bool sortDescending = _sortDescending;
 
-            string? parentPath = FileSystemService.GetParent(normalized);
-            if (parentPath is not null)
+            entries = await Task.Run(() =>
             {
-                entries.Insert(0, new FileEntry
+                List<FileEntry> list = FileSystemService.Enumerate(normalized, mask, hidden);
+                FileSystemService.Sort(list, sortColumn, sortDescending);
+
+                string? parentPath = FileSystemService.GetParent(normalized);
+                if (parentPath is not null)
                 {
-                    Name = "..",
-                    FullPath = parentPath,
-                    IsDirectory = true,
-                    IsParent = true
-                });
-            }
+                    list.Insert(0, new FileEntry
+                    {
+                        Name = "..",
+                        FullPath = parentPath,
+                        IsDirectory = true,
+                        IsParent = true
+                    });
+                }
+
+                return list;
+            }, cts.Token);
         }
         catch (OperationCanceledException)
         {
+            HideLoading();
             return false;
         }
         catch (Exception ex)
         {
+            HideLoading();
             NavigationFailed?.Invoke(this, $"Не удалось открыть каталог:\n{ex.Message}");
             return false;
         }
 
-        if (cts.IsCancellationRequested) return false;
+        if (cts.IsCancellationRequested)
+        {
+            HideLoading();
+            return false;
+        }
 
         string? previousFocus = addToHistory ? null : FocusedEntry?.Name;
 
@@ -297,6 +314,7 @@ public sealed partial class FilePanel : UserControl
 
         Rebind(selectName ?? previousFocus, restoreSelection: previousFocus is not null);
         UpdatePathUi();
+        HideLoading();
         PathChanged?.Invoke(this, EventArgs.Empty);
         RaiseStateChanged();
         return true;
@@ -412,21 +430,75 @@ public sealed partial class FilePanel : UserControl
         _suppressEvents = false;
     }
 
+    /// <summary>Показывает индикатор загрузки, если операция длится дольше 180 мс.</summary>
+    private void ShowLoading(string message)
+    {
+        LoadingText.Text = message;
+
+        _loadingTimer?.Stop();
+        _loadingTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
+        _loadingTimer.Tick += (_, _) =>
+        {
+            _loadingTimer?.Stop();
+            _loadingTimer = null;
+
+            LoadingRing.IsActive = true;
+            LoadingPanel.Visibility = Visibility.Visible;
+            FileListView.Opacity = 0.45;
+            EmptyLabel.Opacity = 0.45;
+        };
+        _loadingTimer.Start();
+    }
+
+    private void HideLoading()
+    {
+        _loadingTimer?.Stop();
+        _loadingTimer = null;
+
+        LoadingRing.IsActive = false;
+        LoadingPanel.Visibility = Visibility.Collapsed;
+        FileListView.Opacity = 1;
+        EmptyLabel.Opacity = 1;
+    }
+
+    private async Task RefreshDrivesAsync()
+    {
+        List<FileSystemService.DriveItem> drives;
+        try
+        {
+            drives = await Task.Run(() => FileSystemService.GetDrives());
+        }
+        catch
+        {
+            return;
+        }
+
+        ApplyDrives(drives);
+    }
+
     private void RefreshDrives()
     {
         ApplyDrives(FileSystemService.GetDrives());
     }
 
-    /// <summary>Обновляет список дисков, если он изменился (свободное место, новые диски).</summary>
+    /// <summary>Обновляет список дисков в фоне, если он изменился (свободное место, новые диски).</summary>
     public void RefreshDriveListIfClosed()
     {
         if (DriveCombo.IsDropDownOpen) return;
-        RefreshDrivesIfChanged();
+        _ = RefreshDrivesIfChangedAsync();
     }
 
-    private bool RefreshDrivesIfChanged()
+    private async Task RefreshDrivesIfChangedAsync()
     {
-        var drives = FileSystemService.GetDrives();
+        List<FileSystemService.DriveItem> drives;
+        try
+        {
+            drives = await Task.Run(() => FileSystemService.GetDrives());
+        }
+        catch
+        {
+            return;
+        }
 
         bool same = drives.Count == _drives.Length &&
                     drives.Select(d => d.RootPath + "|" + d.Display)
@@ -434,10 +506,9 @@ public sealed partial class FilePanel : UserControl
                             _drives.Select(d => d.RootPath + "|" + d.Display),
                             StringComparer.OrdinalIgnoreCase);
 
-        if (same) return false;
+        if (same) return;
 
         ApplyDrives(drives);
-        return true;
     }
 
     private void ApplyDrives(List<FileSystemService.DriveItem> drives)
@@ -707,7 +778,7 @@ public sealed partial class FilePanel : UserControl
 
     public void ShowDriveList()
     {
-        RefreshDrives();
+        _ = RefreshDrivesIfChangedAsync();
         DriveCombo.IsDropDownOpen = true;
     }
 
@@ -1087,7 +1158,7 @@ public sealed partial class FilePanel : UserControl
 
     private void OnDriveComboDropDownOpened(object? sender, object e)
     {
-        RefreshDrivesIfChanged();
+        _ = RefreshDrivesIfChangedAsync();
     }
 
     private async void OnUpClick(object sender, RoutedEventArgs e)

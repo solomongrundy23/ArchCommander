@@ -297,6 +297,27 @@
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Text="Каталог пуст"
                     Visibility="Collapsed" />
+
+                <!--  Индикатор загрузки каталога  -->
+                <StackPanel
+                    x:Name="LoadingPanel"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Spacing="10"
+                    Visibility="Collapsed">
+                    <ProgressRing
+                        x:Name="LoadingRing"
+                        Width="40"
+                        Height="40"
+                        HorizontalAlignment="Center"
+                        IsActive="False" />
+                    <TextBlock
+                        x:Name="LoadingText"
+                        HorizontalAlignment="Center"
+                        FontSize="12"
+                        Opacity="0.75"
+                        Text="Открытие каталога…" />
+                </StackPanel>
             </Grid>
 
             <!--  Статус панели  -->
