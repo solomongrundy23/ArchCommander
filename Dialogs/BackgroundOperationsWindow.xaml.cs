@@ -65,9 +65,9 @@ public sealed partial class BackgroundOperationsWindow : Window
 
     public static BackgroundOperationsWindow? Instance => _instance;
 
-    private static void PlayFadeIn()
+    private void PlayFadeIn()
     {
-        UiAnimations.FadeInWithSlide(_instance!.RootGrid, 10, 200);
+        UiAnimations.FadeInWithSlide(RootGrid, 10, 200);
     }
 
     private void ApplySize()

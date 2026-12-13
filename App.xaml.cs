@@ -1,3 +1,4 @@
+using System.IO;
 using Microsoft.UI.Xaml;
 
 namespace ArchCommander;
@@ -18,6 +19,39 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+
+        UnhandledException += (_, e) =>
+        {
+            LogError("XamlUnhandled", e.Exception);
+        };
+
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            LogError("AppDomain", e.ExceptionObject as Exception);
+        };
+
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            LogError("Task", e.Exception);
+        };
+    }
+
+    private static void LogError(string source, Exception? exception)
+    {
+        try
+        {
+            string path = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "ArchCommander", "crash.log");
+
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.AppendAllText(path,
+                $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} [{source}] {exception}\n\n");
+        }
+        catch
+        {
+            // логирование не должно мешать
+        }
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
