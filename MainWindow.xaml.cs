@@ -106,9 +106,14 @@ public sealed partial class MainWindow : Window
         ApplyTitleBarTheme();
     }
 
-    private void ApplyWindowIcon() => WindowChrome.SetIcon(this);
+    private void ApplyWindowIcon() => WindowChrome.SetIcon(this, RootGrid.ActualTheme == ElementTheme.Light);
 
-    private void ApplyTitleBarTheme() => WindowChrome.ApplyTitleBar(this, RootGrid.ActualTheme == ElementTheme.Light);
+    private void ApplyTitleBarTheme()
+    {
+        bool light = RootGrid.ActualTheme == ElementTheme.Light;
+        WindowChrome.SetIcon(this, light);
+        WindowChrome.ApplyTitleBar(this, light);
+    }
     private void ApplyBackdrop()
     {
         try

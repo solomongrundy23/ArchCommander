@@ -20,9 +20,9 @@
     <AssemblyTitle>ArchCommander</AssemblyTitle>
     <Description>Двухпанельный файловый менеджер для Windows</Description>
     <Company>ArchCommander</Company>
-    <Version>1.5.1</Version>
-    <FileVersion>1.5.1.0</FileVersion>
-    <AssemblyVersion>1.5.1.0</AssemblyVersion>
+    <Version>1.6.0</Version>
+    <FileVersion>1.6.0.0</FileVersion>
+    <AssemblyVersion>1.6.0.0</AssemblyVersion>
     <DefaultLanguage>ru-RU</DefaultLanguage>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
@@ -35,6 +35,12 @@
 
   <ItemGroup>
     <Content Include="Assets\ArchCommander.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\ArchCommander.onLight.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\ArchCommander.onDark.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Remove="Assets\icon-light.png" />
+    <Content Remove="Assets\icon-dark.png" />
+    <None Include="Assets\icon-light.png" />
+    <None Include="Assets\icon-dark.png" />
   </ItemGroup>
 
   <!--  PRI-файл ресурсов иногда не попадает в папку publish — копируем явно  -->

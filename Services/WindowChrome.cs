@@ -15,11 +15,21 @@ public static class WindowChrome
         _ => Application.Current.RequestedTheme == ApplicationTheme.Light
     };
 
-    public static void SetIcon(Window window)
+    /// <summary>
+    /// Иконка окна под тему: на светлой теме — тёмное исполнение,
+    /// на тёмной — светлое (файлы Assets\ArchCommander.onLight/onDark.ico).
+    /// </summary>
+    public static void SetIcon(Window window, bool light)
     {
         try
         {
-            string icon = Path.Combine(AppContext.BaseDirectory, "Assets", "ArchCommander.ico");
+            string name = light ? "ArchCommander.onLight.ico" : "ArchCommander.onDark.ico";
+            string icon = Path.Combine(AppContext.BaseDirectory, "Assets", name);
+            if (!File.Exists(icon))
+            {
+                icon = Path.Combine(AppContext.BaseDirectory, "Assets", "ArchCommander.ico");
+            }
+
             if (File.Exists(icon))
             {
                 window.AppWindow.SetIcon(icon);
@@ -76,7 +86,7 @@ public static class WindowChrome
 
     public static void Apply(Window window, bool light)
     {
-        SetIcon(window);
+        SetIcon(window, light);
         ApplyTitleBar(window, light);
     }
 }
