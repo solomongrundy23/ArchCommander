@@ -224,7 +224,6 @@
                     DoubleTapped="OnListDoubleTapped"
                     GotFocus="OnListGotFocus"
                     ItemContainerStyle="{StaticResource FileItemStyle}"
-                    RightTapped="OnListRightTapped"
                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                     SelectionMode="None"
                     UseSystemFocusVisuals="False">

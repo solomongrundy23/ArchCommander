@@ -50,6 +50,11 @@ public sealed partial class FilePanel : UserControl
     private Point _contextPoint;
     private bool _longPressReached;
     private bool _rightPressActive;
+    private bool _rightDragging;
+    private Point _rightPressPoint;
+    private int _rightAnchorIndex = -1;
+    private HashSet<FileEntry>? _rightDragSnapshot;
+    private IReadOnlyList<FileEntry>? _contextTargets;
     private bool _shiftHeld;
     private bool _ctrlHeld;
     private DispatcherTimer? _loadingTimer;
@@ -68,6 +73,7 @@ public sealed partial class FilePanel : UserControl
 
         PanelBorder.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnPanelPointerPressed), true);
         FileListView.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnListPointerPressed), true);
+        FileListView.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler(OnListPointerMoved), true);
         FileListView.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(OnListPointerReleased), true);
         FileListView.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler(OnListPointerCaptureLost), true);
         FileListView.AddHandler(UIElement.ContextRequestedEvent,
@@ -298,6 +304,8 @@ public sealed partial class FilePanel : UserControl
 
     public IReadOnlyList<FileEntry> GetTargets()
     {
+        // Меню, открытое удержанием ПКМ на непомеченном элементе, действует именно на него.
+        if (_contextTargets is { Count: > 0 } targets) return targets;
         var selected = SelectedEntries;
         if (selected.Count > 0) return selected;
         return FocusedEntry is { } focused ? new[] { focused } : Array.Empty<FileEntry>();
@@ -951,9 +959,13 @@ public sealed partial class FilePanel : UserControl
         ItemActivated?.Invoke(this, entry);
     }
 
-    // Левая кнопка: клик — курсор + одиночная пометка, Ctrl — переключить,
-    // Shift — пометить диапазон. Правая кнопка: короткий клик — только пометка
-    // элемента, удержание (≈0,5 с) — контекстное меню.
+    // Левая кнопка: клик — курсор + пометка только этого элемента (Ctrl — переключить,
+    // Shift — пометить диапазон).
+    //
+    // Правая кнопка — как в Total Commander (режим выделения правой кнопкой):
+    // короткий щелчок помечает / снимает пометку файла, не сбрасывая остальные
+    // и не двигая курсор; перетаскивание с зажатой ПКМ помечает диапазон;
+    // удержание (~0,5 с) открывает контекстное меню.
 
     private void OnListPointerPressed(object sender, PointerRoutedEventArgs e)
     {
@@ -1006,40 +1018,119 @@ public sealed partial class FilePanel : UserControl
 
         _contextEntry = entry;
         _contextPoint = point.Position;
+        _rightPressPoint = point.Position;
+        _rightAnchorIndex = entry is null ? -1 : _entries.IndexOf(entry);
+        _rightDragSnapshot = null;
+        _rightDragging = false;
         _longPressReached = false;
         _rightPressActive = true;
 
-        SelectForContext(entry);
         StartLongPress();
     }
 
     private static bool IsKeyDown(VirtualKey key) => KeyboardState.IsDown(key);
 
-    /// <summary>Страховка: правая кнопка всегда выделяет файл под указателем.</summary>
-    private void OnListRightTapped(object sender, RightTappedRoutedEventArgs e)
+    /// <summary>
+    /// Движение мыши с зажатой ПКМ: удержание превращается в выделение диапазона
+    /// (как в Total Commander), таймер контекстного меню отменяется.
+    /// </summary>
+    private void OnListPointerMoved(object sender, PointerRoutedEventArgs e)
     {
-        if (FindEntry(e.OriginalSource) is { } entry) SelectForContext(entry);
-    }
-
-    private void OnListPointerReleased(object sender, PointerRoutedEventArgs e)    {
         if (!_rightPressActive) return;
 
-        _rightPressActive = false;
-        StopLongPress();
+        var point = e.GetCurrentPoint(FileListView);
+        if (!point.Properties.IsRightButtonPressed) return;
 
-        if (_longPressReached)
+        if (!_rightDragging)
         {
-            ShowContextMenu(_contextEntry, _contextPoint);
+            double dx = point.Position.X - _rightPressPoint.X;
+            double dy = point.Position.Y - _rightPressPoint.Y;
+            if (dx * dx + dy * dy < 36) return; // сдвиг меньше 6 px — ещё щелчок/удержание
+
+            StopLongPress();
+            _rightDragging = true;
+            _rightDragSnapshot = _entries.Where(x => x.IsMarked).ToHashSet();
+
+            if (!IsValidRightAnchor()) return;
+            _contextEntry = _entries[_rightAnchorIndex];
         }
 
+        if (!IsValidRightAnchor()) return;
+
+        FileEntry? over = FindEntryAtPoint(FileListView, point.Position) ?? FindEntry(e.OriginalSource);
+        if (over is null || over.IsParent) return;
+
+        int index = _entries.IndexOf(over);
+        if (index < 0) return;
+
+        MarkRightDragRange(index);
+    }
+
+    private bool IsValidRightAnchor() =>
+        _rightAnchorIndex >= 0 && _rightAnchorIndex < _entries.Count &&
+        !_entries[_rightAnchorIndex].IsParent;
+
+    private void MarkRightDragRange(int index)
+    {
+        if (_rightDragSnapshot is null) return;
+
+        int from = Math.Min(_rightAnchorIndex, index);
+        int to = Math.Max(_rightAnchorIndex, index);
+        bool changed = false;
+
+        for (int i = 0; i < _entries.Count; i++)
+        {
+            var item = _entries[i];
+            if (item.IsParent) continue;
+
+            bool marked = i >= from && i <= to || _rightDragSnapshot.Contains(item);
+            if (item.IsMarked == marked) continue;
+
+            item.IsMarked = marked;
+            changed = true;
+        }
+
+        if (changed) UpdatePanelStatus();
+    }
+
+    private void ResetRightPress()
+    {
+        _rightPressActive = false;
+        _rightDragging = false;
+        _rightDragSnapshot = null;
+        _rightAnchorIndex = -1;
         _longPressReached = false;
+        StopLongPress();
+    }
+
+    private void OnListPointerReleased(object sender, PointerRoutedEventArgs e)
+    {
+        if (!_rightPressActive) return;
+
+        bool dragging = _rightDragging;
+        bool longPress = _longPressReached;
+        FileEntry? entry = _contextEntry;
+        Point point = _contextPoint;
+
+        ResetRightPress();
+
+        if (dragging) return;
+
+        if (longPress)
+        {
+            ShowContextMenu(entry, point);
+        }
+        else if (entry is { IsParent: false })
+        {
+            // Как в Total Commander: ПКМ переключает пометку, остальные сохраняются.
+            entry.IsMarked = !entry.IsMarked;
+            UpdatePanelStatus();
+        }
     }
 
     private void OnListPointerCaptureLost(object sender, PointerRoutedEventArgs e)
     {
-        _rightPressActive = false;
-        _longPressReached = false;
-        StopLongPress();
+        ResetRightPress();
     }
 
     private void StartLongPress()
@@ -1113,6 +1204,21 @@ public sealed partial class FilePanel : UserControl
             null => "PanelMenu",
             _ => "ItemMenu"
         }];
+
+        // Правый клик/удержание не меняет пометки. Если элемент под указателем не
+        // помечен, команды меню должны относиться именно к нему, а не к курсору
+        // или к ранее помеченной группе.
+        _contextTargets = entry is { IsParent: false, IsMarked: false } single
+            ? new[] { single }
+            : null;
+
+        void OnClosed(object? s, object args)
+        {
+            flyout.Closed -= OnClosed;
+            _contextTargets = null;
+        }
+
+        flyout.Closed += OnClosed;
 
         if (position is { } point)
         {
