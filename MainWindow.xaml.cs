@@ -1135,14 +1135,16 @@ public sealed partial class MainWindow : Window
     {
         UpdateBackgroundIndicator();
 
+        // Одно уведомление о завершении на всю операцию и сразу, не дожидаясь
+        // обновления панелей (большие каталоги могут обновляться заметное время).
+        ShowCompletionToast(job);
+        OperationNotifier.NotifyFinished(job);
+
         await RefreshBothAsync();
         _activePanel.FocusList();
         UpdateStatusBar();
         LeftPanel.RefreshDriveListIfClosed();
         RightPanel.RefreshDriveListIfClosed();
-
-        ShowCompletionToast(job);
-        OperationNotifier.NotifyFinished(job);
 
         if (job.Errors.Count > 0)
         {

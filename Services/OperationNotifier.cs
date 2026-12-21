@@ -1,4 +1,3 @@
-using ArchCommander.Services;
 using Microsoft.Windows.AppNotifications;
 using Microsoft.Windows.AppNotifications.Builder;
 
@@ -8,13 +7,25 @@ namespace ArchCommander.Services;
 /// Системные уведомления Windows о ходе операций. Такие уведомления показываются
 /// и на экране блокировки (если в параметрах Windows включено
 /// «Показывать уведомления на экране блокировки»), и в центре уведомлений.
+/// На одну операцию приходится одно уведомление: прогресс обновляется «на месте»
+/// (UpdateAsync) без новых всплывающих баннеров, а по завершении оно заменяется
+/// единственным уведомлением о результате.
 /// </summary>
 public static class OperationNotifier
 {
     private const int MinIntervalMs = 700;
     private const string Group = "archcommander-operations";
 
-    private static readonly Dictionary<string, long> LastUpdate = new();
+    private sealed class ProgressState
+    {
+        public long LastUpdateMs;
+        public uint Sequence;
+        public BackgroundJobState? ShownState;
+        public bool Shown;
+        public bool Dismissed;
+    }
+
+    private static readonly Dictionary<string, ProgressState> Active = new();
     private static readonly HashSet<string> Subscribed = new();
 
     private static bool _initialized;
@@ -45,23 +56,41 @@ public static class OperationNotifier
 
             AppNotificationManager.Default.Register();
             IsAvailable = true;
+
+            // При старте активных операций ещё нет: убираем оставшиеся с прошлого запуска
+            // уведомления о ходе/завершении, чтобы они не копились в центре уведомлений.
+            _ = CleanupStaleAsync();
         }
-        catch (Exception ex)
+        catch
         {
             // уведомления Windows недоступны (нет регистрации/AUMID) — работаем без них
             IsAvailable = false;
-            try
-            {
-                File.AppendAllText(Path.Combine(Path.GetTempPath(), "dc_toast.log"), $"register failed: {ex.GetType().Name}: {ex.Message}\n");
-            }
-            catch { }
         }
+    }
 
+    private static async Task CleanupStaleAsync()
+    {
         try
         {
-            File.AppendAllText(Path.Combine(Path.GetTempPath(), "dc_toast.log"), $"init: available={IsAvailable}\n");
+            // GetAllAsync отдаёт уведомления, зарегистрированные текущим исполняемым
+            // файлом (у установленной копии и Debug-сборки свои обработчики).
+            var stale = await AppNotificationManager.Default.GetAllAsync();
+            foreach (var notification in stale)
+            {
+                try
+                {
+                    await AppNotificationManager.Default.RemoveByIdAsync(notification.Id);
+                }
+                catch
+                {
+                    // одно уведомление не удалилось — не страшно
+                }
+            }
         }
-        catch { }
+        catch
+        {
+            // очистка — необязательная функция
+        }
     }
 
     /// <summary>Подписывается на прогресс новых заданий.</summary>
@@ -72,43 +101,76 @@ public static class OperationNotifier
         foreach (var job in jobs)
         {
             if (!Subscribed.Add(job.Id)) continue;
-            job.PropertyChanged += (_, _) => UpdateProgress(job);
+            job.PropertyChanged += (_, e) =>
+                UpdateProgress(job, stateChanged: e.PropertyName == nameof(BackgroundJob.State));
         }
     }
 
-    public static void UpdateProgress(BackgroundJob job)
+    /// <summary>
+    /// Обновляет системное уведомление о ходе операции: одно уведомление на всю операцию.
+    /// Всплывающий баннер — только при старте; дальнейший прогресс (по файлам) обновляет
+    /// то же уведомление без повторного всплытия.
+    /// </summary>
+    public static void UpdateProgress(BackgroundJob job, bool stateChanged = false)
     {
         if (!IsAvailable || !job.IsActive) return;
 
         long now = Environment.TickCount64;
-        if (LastUpdate.TryGetValue(job.Id, out long last) && now - last < MinIntervalMs) return;
-        LastUpdate[job.Id] = now;
+        if (!Active.TryGetValue(job.Id, out ProgressState? state))
+        {
+            state = new ProgressState();
+            Active[job.Id] = state;
+        }
+
+        if (state.Dismissed) return;
+        if (!stateChanged && state.Shown && now - state.LastUpdateMs < MinIntervalMs) return;
+        state.LastUpdateMs = now;
 
         try
         {
-            string state = job.State switch
+            var progress = new AppNotificationProgressData(++state.Sequence)
             {
-                BackgroundJobState.Queued => "в очереди",
-                BackgroundJobState.Paused => "пауза",
-                _ => "выполняется"
+                Title = job.Details ?? string.Empty,
+                Value = Math.Clamp(job.Percent / 100.0, 0, 1),
+                ValueStringOverride = $"{job.Percent:0}%",
+                Status = string.IsNullOrWhiteSpace(job.EtaText) ? job.SpeedText : job.EtaText
             };
 
-            var builder = new AppNotificationBuilder()
-                .AddText($"{job.Title} — {state}")
-                .AddText(job.Description)
-                .AddProgressBar(new AppNotificationProgressBar
+            string tag = Tag(job);
+
+            // Первый показ — с баннером; смена состояния (пауза/продолжение) —
+            // тихая замена без повторного всплытия.
+            if (!state.Shown || state.ShownState != job.State)
+            {
+                string stateText = job.State switch
                 {
-                    Title = job.Details,
-                    Value = Math.Clamp(job.Percent / 100.0, 0, 1),
-                    ValueStringOverride = $"{job.Percent:0}%",
-                    Status = string.IsNullOrWhiteSpace(job.EtaText) ? job.SpeedText : job.EtaText
-                });
+                    BackgroundJobState.Queued => "в очереди",
+                    BackgroundJobState.Paused => "пауза",
+                    _ => "выполняется"
+                };
 
-            var notification = builder.BuildNotification();
-            notification.Tag = Tag(job);
-            notification.Group = Group;
+                var builder = new AppNotificationBuilder()
+                    .AddText($"{job.Title} — {stateText}")
+                    .AddText(job.Description)
+                    .AddProgressBar(new AppNotificationProgressBar()
+                        .BindTitle()
+                        .BindValue()
+                        .BindValueStringOverride()
+                        .BindStatus());
 
-            AppNotificationManager.Default.Show(notification);
+                var notification = builder.BuildNotification();
+                notification.Tag = tag;
+                notification.Group = Group;
+                notification.Progress = progress;
+                notification.SuppressDisplay = state.Shown;
+
+                AppNotificationManager.Default.Show(notification);
+                state.Shown = true;
+                state.ShownState = job.State;
+                return;
+            }
+
+            _ = UpdateProgressSilentlyAsync(progress, tag, state);
         }
         catch
         {
@@ -116,11 +178,36 @@ public static class OperationNotifier
         }
     }
 
+    /// <summary>
+    /// Тихий апдейт прогресса: обновляет полосу прогресса существующего уведомления
+    /// без нового всплывающего баннера и без дубликатов в центре уведомлений.
+    /// </summary>
+    private static async Task UpdateProgressSilentlyAsync(
+        AppNotificationProgressData progress, string tag, ProgressState state)
+    {
+        try
+        {
+            AppNotificationProgressResult result =
+                await AppNotificationManager.Default.UpdateAsync(progress, tag, Group);
+
+            if (result == AppNotificationProgressResult.AppNotificationNotFound)
+            {
+                // Пользователь сам закрыл уведомление о ходе операции — не навязываем
+                // его снова; о завершении сообщит отдельное итоговое уведомление.
+                state.Dismissed = true;
+            }
+        }
+        catch
+        {
+            // прогресс в уведомлении — необязательная функция
+        }
+    }
+
+    /// <summary>Одно итоговое уведомление на всю операцию (заменяет уведомление о ходе).</summary>
     public static void NotifyFinished(BackgroundJob job)
     {
+        Active.Remove(job.Id);
         if (!IsAvailable) return;
-
-        LastUpdate.Remove(job.Id);
 
         try
         {
