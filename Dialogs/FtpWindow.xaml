@@ -34,31 +34,31 @@
 
             <TextBox
                 x:Name="HostBox"
-                Header="Сервер"
+                Header="{Binding [сервер_af13025c], Source={StaticResource Loc}}"
                 PlaceholderText="ftp.example.com" />
 
             <TextBox
                 x:Name="PortBox"
                 Grid.Column="1"
-                Header="Порт"
+                Header="{Binding [порт_b6809756], Source={StaticResource Loc}}"
                 Text="21" />
 
             <TextBox
                 x:Name="UserBox"
                 Grid.Column="2"
-                Header="Пользователь"
+                Header="{Binding [пользователь_818aad56], Source={StaticResource Loc}}"
                 Text="anonymous" />
 
             <PasswordBox
                 x:Name="PasswordBox"
                 Grid.Column="3"
-                Header="Пароль" />
+                Header="{Binding [пароль_cd85a7c7], Source={StaticResource Loc}}" />
 
             <CheckBox
                 x:Name="PassiveBox"
                 Grid.Column="4"
                 VerticalAlignment="Bottom"
-                Content="Пассивный"
+                Content="{Binding [пассивный_5c3c78cd], Source={StaticResource Loc}}"
                 IsChecked="True" />
 
             <CheckBox
@@ -73,7 +73,7 @@
                 MinWidth="120"
                 VerticalAlignment="Bottom"
                 Click="OnConnectClick"
-                Content="Подключиться"
+                Content="{Binding [подключиться_e7f123a6], Source={StaticResource Loc}}"
                 Style="{StaticResource AccentButtonStyle}" />
         </Grid>
 
@@ -90,7 +90,7 @@
                 Padding="10,4,10,4"
                 Click="OnUpClick"
                 IsEnabled="False"
-                ToolTipService.ToolTip="На уровень выше">
+                ToolTipService.ToolTip="{Binding [на_уровень_выше_588aaed1], Source={StaticResource Loc}}">
                 <FontIcon FontSize="14" Glyph="&#xE74A;" />
             </Button>
 
@@ -106,7 +106,7 @@
                 x:Name="RefreshButton"
                 Grid.Column="2"
                 Click="OnRefreshClick"
-                Content="Обновить"
+                Content="{Binding [обновить_5cdc6e97], Source={StaticResource Loc}}"
                 IsEnabled="False" />
         </Grid>
 
@@ -180,48 +180,48 @@
             <Button
                 x:Name="DownloadButton"
                 Click="OnDownloadClick"
-                Content="Скачать в панель"
+                Content="{Binding [скачать_в_панель_49f2c321], Source={StaticResource Loc}}"
                 IsEnabled="False" />
 
             <Button
                 x:Name="UploadButton"
                 Grid.Column="1"
                 Click="OnUploadClick"
-                Content="Загрузить из панели"
+                Content="{Binding [загрузить_из_панели_2049ad72], Source={StaticResource Loc}}"
                 IsEnabled="False" />
 
             <Button
                 x:Name="MkDirButton"
                 Grid.Column="2"
                 Click="OnCreateFolderClick"
-                Content="Каталог"
+                Content="{Binding [каталог_50b8f575], Source={StaticResource Loc}}"
                 IsEnabled="False" />
 
             <Button
                 x:Name="RenameButton"
                 Grid.Column="3"
                 Click="OnRenameClick"
-                Content="Переименовать"
+                Content="{Binding [переименовать_941a375a], Source={StaticResource Loc}}"
                 IsEnabled="False" />
 
             <Button
                 x:Name="DeleteButton"
                 Grid.Column="4"
                 Click="OnDeleteClick"
-                Content="Удалить"
+                Content="{Binding [удалить_77559023], Source={StaticResource Loc}}"
                 IsEnabled="False" />
 
             <Button
                 x:Name="CancelButton"
                 Grid.Column="6"
                 Click="OnCancelClick"
-                Content="Остановить"
+                Content="{Binding [остановить_9d166935], Source={StaticResource Loc}}"
                 Visibility="Collapsed" />
 
             <Button
                 Grid.Column="7"
                 Click="OnCloseClick"
-                Content="Закрыть" />
+                Content="{Binding [закрыть_23b64977], Source={StaticResource Loc}}" />
         </Grid>
     </Grid>
 </Window>

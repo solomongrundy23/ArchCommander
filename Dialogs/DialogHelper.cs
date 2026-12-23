@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using static ArchCommander.Services.Localization;
 
 namespace ArchCommander.Dialogs;
 
@@ -19,7 +20,7 @@ public static class DialogHelper
                 XamlRoot = root,
                 RequestedTheme = App.CurrentTheme,
                 Title = title,
-                CloseButtonText = "Закрыть",
+                CloseButtonText = T("Закрыть"),
                 Content = new ScrollViewer
                 {
                     MaxHeight = 380,
@@ -48,10 +49,13 @@ public static class DialogHelper
         XamlRoot? root,
         string title,
         string message,
-        string primaryText = "Да",
-        string closeText = "Отмена")
+        string? primaryText = null,
+        string? closeText = null)
     {
         if (root is null || _isOpen) return false;
+
+        primaryText ??= T("Да");
+        closeText ??= T("Отмена");
 
         _isOpen = true;
         try
@@ -117,8 +121,8 @@ public static class DialogHelper
                 RequestedTheme = App.CurrentTheme,
                 Title = title,
                 Content = content,
-                PrimaryButtonText = "ОК",
-                CloseButtonText = "Отмена",
+                PrimaryButtonText = T("ОК"),
+                CloseButtonText = T("Отмена"),
                 DefaultButton = ContentDialogButton.Primary
             };
 
@@ -128,7 +132,7 @@ public static class DialogHelper
 
                 if (string.IsNullOrWhiteSpace(value))
                 {
-                    error.Text = "Значение не может быть пустым";
+                    error.Text = T("Значение не может быть пустым");
                     error.Visibility = Visibility.Visible;
                     args.Cancel = true;
                     return;
@@ -136,7 +140,7 @@ public static class DialogHelper
 
                 if (value.IndexOfAny(new[] { '\\', '/', ':', '*', '?', '"', '<', '>', '|' }) >= 0)
                 {
-                    error.Text = "Имя не должно содержать символы \\ / : * ? \" < > |";
+                    error.Text = T("Имя не должно содержать символы \\ / : * ? \" < > |");
                     error.Visibility = Visibility.Visible;
                     args.Cancel = true;
                 }

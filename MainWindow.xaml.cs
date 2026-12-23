@@ -17,6 +17,7 @@ using Windows.Storage;
 using Windows.System;
 using Windows.UI;
 using Windows.UI.Core;
+using static ArchCommander.Services.Localization;
 
 namespace ArchCommander;
 
@@ -40,6 +41,9 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         _settings = SettingsService.Load();
+        Localization.SetLanguage(_settings.Language);
+        Localization.LanguageChanged += OnLanguageChanged;
+        BuildLanguageMenu();
 
         ApplyWindowSettings();
         ApplyWindowIcon();
@@ -89,21 +93,37 @@ public sealed partial class MainWindow : Window
 
     private void ApplyAppearance()
     {
-        App.CurrentTheme = App.ParseTheme(_settings.Theme);
+        App.ThemeMode = App.ParseThemeMode(_settings.Theme);
+        App.CurrentTheme = ThemeService.ToElementTheme(App.ThemeMode);
         App.AnimationsEnabled = _settings.AnimationsEnabled;
 
-        RootGrid.RequestedTheme = App.CurrentTheme;
+        ThemeService.ApplyResourceOverrides(
+            App.ThemeMode,
+            systemLight: Application.Current.RequestedTheme == ApplicationTheme.Light);
 
-        ThemeSystemItem.IsChecked = _settings.Theme == "System";
-        ThemeLightItem.IsChecked = _settings.Theme == "Light";
-        ThemeDarkItem.IsChecked = _settings.Theme == "Dark";
+        ThemeSystemItem.IsChecked = App.ThemeMode == AppThemeMode.System;
+        ThemeLightItem.IsChecked = App.ThemeMode == AppThemeMode.Light;
+        ThemeDarkItem.IsChecked = App.ThemeMode == AppThemeMode.Dark;
+        ThemeAmoledItem.IsChecked = App.ThemeMode == AppThemeMode.Amoled;
+        ThemeNewYearItem.IsChecked = App.ThemeMode == AppThemeMode.NewYear;
         TransparencyMenuItem.IsChecked = _settings.TransparencyEnabled;
         AnimationsMenuItem.IsChecked = _settings.AnimationsEnabled;
         NotificationsMenuItem.IsChecked = _settings.NotificationsEnabled;
 
         ApplyBackdrop();
+        RootGrid.RequestedTheme = App.CurrentTheme;
+
+        if (ThemeService.IsCustom)
+        {
+            // Сброс кэша ThemeResource: Light → Dark заставляет WinUI перечитать
+            // переопределённые кисти из словаря выбранной темы.
+            RootGrid.RequestedTheme = ElementTheme.Light;
+            RootGrid.RequestedTheme = ElementTheme.Dark;
+        }
+
         ApplySurfaces();
         ApplyTitleBarTheme();
+        ApplyHolidayDecor();
     }
 
     private void ApplyWindowIcon() => WindowChrome.SetIcon(this, RootGrid.ActualTheme == ElementTheme.Light);
@@ -114,15 +134,20 @@ public sealed partial class MainWindow : Window
         WindowChrome.SetIcon(this, light);
         WindowChrome.ApplyTitleBar(this, light);
     }
+
     private void ApplyBackdrop()
     {
+        // AMOLED и новогодняя тема — только непрозрачные собственные цвета,
+        // без Mica/Acrylic, иначе «очень чёрный» фон размывается.
+        bool allowEffects = _settings.TransparencyEnabled && !ThemeService.IsCustom;
+
         try
         {
-            if (_settings.TransparencyEnabled && DesktopAcrylicController.IsSupported())
+            if (allowEffects && DesktopAcrylicController.IsSupported())
             {
                 SystemBackdrop = new DesktopAcrylicBackdrop();
             }
-            else if (_settings.TransparencyEnabled && MicaController.IsSupported())
+            else if (allowEffects && MicaController.IsSupported())
             {
                 SystemBackdrop = new MicaBackdrop();
             }
@@ -139,33 +164,52 @@ public sealed partial class MainWindow : Window
 
     private void ApplySurfaces()
     {
-        bool transparent = _settings.TransparencyEnabled && SystemBackdrop is not null;
         bool light = RootGrid.ActualTheme == ElementTheme.Light;
+        ThemePalette palette = ThemeService.GetPalette(App.ThemeMode, light);
+        bool custom = palette.IsCustom;
+        bool transparent = !custom && _settings.TransparencyEnabled && SystemBackdrop is not null;
 
-        Color page = !transparent
-            ? light ? Color.FromArgb(0xFF, 0xF3, 0xF3, 0xF3) : Color.FromArgb(0xFF, 0x20, 0x20, 0x20)
+        Color page = custom || !transparent
+            ? palette.Page
             : Color.FromArgb(0x00, 0x00, 0x00, 0x00);
 
-        Color surface = transparent
-            ? light ? Color.FromArgb(0xA8, 0xFA, 0xFA, 0xFA) : Color.FromArgb(0xA8, 0x2C, 0x2C, 0x2C)
-            : light ? Color.FromArgb(0xFF, 0xF3, 0xF3, 0xF3) : Color.FromArgb(0xFF, 0x2B, 0x2B, 0x2B);
+        Color surface = custom || !transparent
+            ? palette.Bar
+            : light ? Color.FromArgb(0xA8, 0xFA, 0xFA, 0xFA) : Color.FromArgb(0xA8, 0x2C, 0x2C, 0x2C);
 
-        Color tertiary = transparent
-            ? light ? Color.FromArgb(0x8C, 0xEA, 0xEA, 0xEA) : Color.FromArgb(0x8C, 0x27, 0x27, 0x27)
-            : light ? Color.FromArgb(0xFF, 0xEA, 0xEA, 0xEA) : Color.FromArgb(0xFF, 0x27, 0x27, 0x27);
+        Color tertiary = custom || !transparent
+            ? palette.Tertiary
+            : light ? Color.FromArgb(0x8C, 0xEA, 0xEA, 0xEA) : Color.FromArgb(0x8C, 0x27, 0x27, 0x27);
 
         RootGrid.Background = new SolidColorBrush(page);
         ToolbarBorder.Background = new SolidColorBrush(surface);
+        ToolbarBorder.BorderBrush = new SolidColorBrush(palette.Border);
         StatusBorder.Background = new SolidColorBrush(surface);
+        StatusBorder.BorderBrush = new SolidColorBrush(palette.Border);
+        Splitter.Background = new SolidColorBrush(palette.Border);
         KeysBorder.Background = new SolidColorBrush(tertiary);
 
         LeftPanel.ApplySurface(transparent, light);
         RightPanel.ApplySurface(transparent, light);
 
         // цвета строк (курсор/метки) зависят от темы
-        FileRowVisuals.SetTheme(light);
+        FileRowVisuals.SetTheme(palette);
         LeftPanel.RefreshRowVisuals();
         RightPanel.RefreshRowVisuals();
+    }
+
+    /// <summary>Новогоднее оформление: бейдж в строке состояния и снежинки в заголовке.</summary>
+    private void ApplyHolidayDecor()
+    {
+        bool newYear = App.ThemeMode == AppThemeMode.NewYear;
+        HolidayBadge.Visibility = newYear ? Visibility.Visible : Visibility.Collapsed;
+        UpdateWindowTitle();
+    }
+
+    private void UpdateWindowTitle()
+    {
+        string title = Localization.T("ArchCommander — файловый менеджер");
+        Title = App.ThemeMode == AppThemeMode.NewYear ? $"❄ {title} ❄" : title;
     }
 
     private void SetTheme(string theme)
@@ -180,6 +224,10 @@ public sealed partial class MainWindow : Window
     private void OnThemeLightClick(object sender, RoutedEventArgs e) => SetTheme("Light");
 
     private void OnThemeDarkClick(object sender, RoutedEventArgs e) => SetTheme("Dark");
+
+    private void OnThemeAmoledClick(object sender, RoutedEventArgs e) => SetTheme("Amoled");
+
+    private void OnThemeNewYearClick(object sender, RoutedEventArgs e) => SetTheme("NewYear");
 
     private void OnTransparencyToggleClick(object sender, RoutedEventArgs e)
     {
@@ -236,7 +284,87 @@ public sealed partial class MainWindow : Window
             // геометрия окна не критична
         }
 
-        Title = "ArchCommander — файловый менеджер";
+        UpdateWindowTitle();
+    }
+
+    // -------------------------------------------------------------- язык
+
+    private readonly List<(string Code, RadioMenuFlyoutItem Item)> _languageItems = new();
+
+    private void BuildLanguageMenu()
+    {
+        _languageItems.Clear();
+        LanguageMenu.Items.Clear();
+
+        var auto = new RadioMenuFlyoutItem
+        {
+            Text = Localization.T("Как в системе"),
+            GroupName = "AppLanguage",
+            Tag = "auto"
+        };
+        auto.Click += OnLanguageItemClick;
+        LanguageMenu.Items.Add(auto);
+        _languageItems.Add(("auto", auto));
+
+        LanguageMenu.Items.Add(new MenuFlyoutSeparator());
+
+        foreach (var (code, name) in Localization.Languages)
+        {
+            var item = new RadioMenuFlyoutItem
+            {
+                Text = name,
+                GroupName = "AppLanguage",
+                Tag = code
+            };
+            item.Click += OnLanguageItemClick;
+            LanguageMenu.Items.Add(item);
+            _languageItems.Add((code, item));
+        }
+
+        UpdateLanguageMenuChecks();
+    }
+
+    private void UpdateLanguageMenuChecks()
+    {
+        string selected = string.IsNullOrWhiteSpace(_settings.Language) ? "auto" : _settings.Language;
+
+        foreach (var (code, item) in _languageItems)
+        {
+            item.IsChecked = string.Equals(code, selected, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    private void OnLanguageItemClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not RadioMenuFlyoutItem { Tag: string code }) return;
+
+        _settings.Language = code;
+        Localization.SetLanguage(code);
+        SettingsService.Save(_settings);
+    }
+
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        foreach (var (code, item) in _languageItems)
+        {
+            if (code == "auto") item.Text = Localization.T("Как в системе");
+        }
+
+        UpdateLanguageMenuChecks();
+        UpdateWindowTitle();
+        RefreshLocalizedTexts();
+    }
+
+    /// <summary>Обновляет строки, которые задаются из кода (статусы, заголовки, кнопки).</summary>
+    private void RefreshLocalizedTexts()
+    {
+        UpdateStatusBar();
+        LeftPanel.RefreshLocalizedTexts();
+        RightPanel.RefreshLocalizedTexts();
+        UpdateCommandStates();
+        UpdateBackgroundIndicator();
+        if (OperationOverlay.Visibility == Visibility.Visible) UpdateOverlay();
+        RebuildFavorites();
     }
 
     private async void OnRootLoaded(object sender, RoutedEventArgs e)
@@ -298,7 +426,7 @@ public sealed partial class MainWindow : Window
         catch (Exception ex)
         {
             RootGrid.Opacity = 1;
-            await DialogHelper.MessageAsync(RootGrid.XamlRoot, "Ошибка запуска", ex.Message);
+            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Ошибка запуска"), ex.Message);
         }
     }
 
@@ -328,6 +456,7 @@ public sealed partial class MainWindow : Window
         OperationManager.Instance.ConflictResolver = null;
         OperationManager.Instance.QueueChanged -= OnQueueChanged;
         OperationManager.Instance.JobFinished -= OnBackgroundJobFinished;
+        Localization.LanguageChanged -= OnLanguageChanged;
 
         try
         {
@@ -432,7 +561,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, "Не удалось открыть", ex.Message);
+            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Не удалось открыть"), ex.Message);
         }
     }
 
@@ -470,12 +599,12 @@ public sealed partial class MainWindow : Window
 
     private async void Panel_NavigationFailed(object? sender, string message)
     {
-        await DialogHelper.MessageAsync(RootGrid.XamlRoot, "Переход", message);
+        await DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Переход"), message);
     }
 
     private async void Panel_Notice(object? sender, string message)
     {
-        await DialogHelper.MessageAsync(RootGrid.XamlRoot, "Портативное устройство", message);
+        await DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Портативное устройство"), message);
     }
 
     private void Panel_CommandRequested(object? sender, PanelCommand command)
@@ -566,9 +695,9 @@ public sealed partial class MainWindow : Window
         string left = string.IsNullOrEmpty(data.LeftShort) ? "—" : data.LeftShort;
         string right = string.IsNullOrEmpty(data.RightShort) ? "—" : data.RightShort;
 
-        DiskText.Text = $"Свободно — левая: {left} · правая: {right}";
+        DiskText.Text = F("Свободно — левая: {0} · правая: {1}", left, right);
         ToolTipService.SetToolTip(DiskText,
-            $"Левая панель: {data.LeftFull}\nПравая панель: {data.RightFull}");
+            F("Левая панель: {0}\nПравая панель: {1}", data.LeftFull, data.RightFull));
     }
 
     private void UpdateCommandStates()
@@ -594,7 +723,7 @@ public sealed partial class MainWindow : Window
 
         string targetDirectory = samePanel ? _activePanel.CurrentPath : OtherPanel.CurrentPath;
         var dialog = new CopyMoveDialog { XamlRoot = RootGrid.XamlRoot, RequestedTheme = App.CurrentTheme };
-        dialog.Configure(samePanel ? "Копирование в текущий каталог" : "Копирование", targets.Count, targetDirectory);
+        dialog.Configure(samePanel ? T("Копирование в текущий каталог") : T("Копирование"), targets.Count, targetDirectory);
 
         ContentDialogResult result;
         try
@@ -617,7 +746,7 @@ public sealed partial class MainWindow : Window
 
         var paths = targets.Select(t => t.FullPath).ToList();
         await RunOperationAsync(
-            "Копирование",
+            T("Копирование"),
             $"{Formatting.FormatCount(targets.Count, "объект", "объекта", "объектов")} → {dialog.TargetPath}",
             OperationKind.Copy,
             (progress, conflict, token, pause) =>
@@ -642,12 +771,12 @@ public sealed partial class MainWindow : Window
         string target = FileSystemService.Normalize(targetDirectory);
         if (string.IsNullOrEmpty(target) || !Directory.Exists(target))
         {
-            await DialogHelper.MessageAsync(RootGrid.XamlRoot, "Копирование", "Каталог назначения недоступен.");
+            await DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Копирование"), T("Каталог назначения недоступен."));
             return;
         }
 
         await RunOperationAsync(
-            "Извлечение из архива",
+            T("Извлечение из архива"),
             $"{Formatting.FormatCount(targets.Count, "объект", "объекта", "объектов")} → {target}",
             OperationKind.Copy,
             (progress, _, token, pause) => ArchiveService.ExtractAsync(archive, inner, target, progress, token, pause),
@@ -662,7 +791,7 @@ public sealed partial class MainWindow : Window
         if (targets.Count == 0) return;
 
         var dialog = new CopyMoveDialog { XamlRoot = RootGrid.XamlRoot, RequestedTheme = App.CurrentTheme };
-        dialog.Configure("Перемещение", targets.Count, OtherPanel.CurrentPath);
+        dialog.Configure(T("Перемещение"), targets.Count, OtherPanel.CurrentPath);
 
         ContentDialogResult result;
         try
@@ -678,7 +807,7 @@ public sealed partial class MainWindow : Window
 
         var paths = targets.Select(t => t.FullPath).ToList();
         await RunOperationAsync(
-            "Перемещение",
+            T("Перемещение"),
             $"{Formatting.FormatCount(targets.Count, "объект", "объекта", "объектов")} → {dialog.TargetPath}",
             OperationKind.Move,
             (progress, conflict, token, pause) =>
@@ -698,21 +827,21 @@ public sealed partial class MainWindow : Window
             : Formatting.FormatCount(targets.Count, "объект", "объекта", "объектов");
 
         string message = permanent
-            ? $"Удалить {what} без возможности восстановления?"
-            : $"Переместить {what} в корзину?";
+            ? F("Удалить {0} без возможности восстановления?", what)
+            : F("Переместить {0} в корзину?", what);
 
         bool confirmed = await DialogHelper.ConfirmAsync(
             RootGrid.XamlRoot,
-            permanent ? "Безвозвратное удаление" : "Удаление",
+            permanent ? T("Безвозвратное удаление") : T("Удаление"),
             message,
-            permanent ? "Удалить безвозвратно" : "Удалить");
+            permanent ? T("Удалить безвозвратно") : T("Удалить"));
 
         if (!confirmed) return;
 
         var paths = targets.Select(t => t.FullPath).ToList();
         await RunOperationAsync(
-            permanent ? "Удаление безвозвратно" : "Удаление в корзину",
-            $"{Formatting.FormatCount(targets.Count, "объект", "объекта", "объектов")}{(permanent ? " безвозвратно" : " в корзину")}",
+            permanent ? T("Удаление безвозвратно") : T("Удаление в корзину"),
+            $"{Formatting.FormatCount(targets.Count, "объект", "объекта", "объектов")}{(permanent ? T(" безвозвратно") : T(" в корзину"))}",
             OperationKind.Delete,
             (progress, _, token, pause) => FileOperations.DeleteAsync(paths, permanent, progress, token, pause),
             background: false);
@@ -728,8 +857,8 @@ public sealed partial class MainWindow : Window
         var target = targets[0];
         string? newName = await DialogHelper.InputAsync(
             RootGrid.XamlRoot,
-            "Переименование",
-            $"Новое имя для «{target.Name}»:",
+            T("Переименование"),
+            F("Новое имя для «{0}»:", target.Name),
             target.Name);
 
         if (string.IsNullOrWhiteSpace(newName) || newName == target.Name) return;
@@ -755,7 +884,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            await DialogHelper.MessageAsync(RootGrid.XamlRoot, "Не удалось переименовать", ex.Message);
+            await DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Не удалось переименовать"), ex.Message);
         }
     }
 
@@ -766,17 +895,17 @@ public sealed partial class MainWindow : Window
         string baseDirectory = _activePanel.CurrentPath;
         if (!Directory.Exists(baseDirectory)) return;
 
-        string defaultName = "Новая папка";
+        string defaultName = T("Новая папка");
         int suffix = 2;
         while (Directory.Exists(Path.Combine(baseDirectory, defaultName)))
         {
-            defaultName = $"Новая папка ({suffix++})";
+            defaultName = F("Новая папка ({0})", suffix++);
         }
 
         string? name = await DialogHelper.InputAsync(
             RootGrid.XamlRoot,
-            "Новый каталог",
-            $"Имя каталога в «{baseDirectory}»:",
+            T("Новый каталог"),
+            F("Имя каталога в «{0}»:", baseDirectory),
             defaultName);
 
         if (string.IsNullOrWhiteSpace(name)) return;
@@ -790,7 +919,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            await DialogHelper.MessageAsync(RootGrid.XamlRoot, "Не удалось создать каталог", ex.Message);
+            await DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Не удалось создать каталог"), ex.Message);
         }
     }
 
@@ -821,8 +950,8 @@ public sealed partial class MainWindow : Window
 
         if (target.IsDirectory)
         {
-            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, "Просмотр",
-                "Для каталога просмотр недоступен. Нажмите Enter, чтобы открыть его.");
+            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Просмотр"),
+                T("Для каталога просмотр недоступен. Нажмите Enter, чтобы открыть его."));
             return;
         }
 
@@ -835,7 +964,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, "Ошибка просмотра", ex.Message);
+            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Ошибка просмотра"), ex.Message);
         }
     }
 
@@ -846,8 +975,8 @@ public sealed partial class MainWindow : Window
 
         if (_activePanel.IsArchiveMode)
         {
-            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, "Архив",
-                "Файл находится внутри архива и доступен только для чтения.\n\nСкопируйте его (F5) в обычный каталог и откройте там.");
+            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Архив"),
+                T("Файл находится внутри архива и доступен только для чтения.\n\nСкопируйте его (F5) в обычный каталог и откройте там."));
             return;
         }
 
@@ -857,7 +986,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, "Не удалось открыть редактор", ex.Message);
+            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Не удалось открыть редактор"), ex.Message);
         }
     }
 
@@ -869,13 +998,13 @@ public sealed partial class MainWindow : Window
         {
             if (target is null) return;
 
-            string kind = target.IsDirectory ? "Папка в архиве" : "Файл в архиве";
+            string kind = target.IsDirectory ? T("Папка в архиве") : T("Файл в архиве");
             string size = target.IsDirectory ? "—" : Formatting.FormatSize(target.Size);
             string date = target.DateText;
 
-            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, "Свойства",
-                $"{kind}\n\nИмя: {target.Name}\nПуть: {_activePanel.ArchiveInnerPath}\n" +
-                $"Размер: {size}\nИзменён: {date}\n\nАрхив: {_activePanel.ArchiveFile}");
+            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Свойства"),
+                $"{kind}\n\n" + F("Имя: {0}\nПуть: {1}\n", target.Name, _activePanel.ArchiveInnerPath) + "\n" +
+                F("Размер: {0}\nИзменён: {1}\n\nАрхив: {2}", size, date, _activePanel.ArchiveFile));
             return;
         }
 
@@ -888,18 +1017,21 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, "Свойства", ex.Message);
+            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Свойства"), ex.Message);
         }
     }
+
+    private static string Capitalize(string value) =>
+        string.IsNullOrEmpty(value) ? value : char.ToUpper(value[0], System.Globalization.CultureInfo.CurrentCulture) + value[1..];
 
     /// <summary>Архив доступен только для чтения — предупреждаем и блокируем операцию.</summary>
     private async Task<bool> BlockInArchiveAsync(string action)
     {
         if (!_activePanel.IsArchiveMode) return false;
 
-        await DialogHelper.MessageAsync(RootGrid.XamlRoot, "Архив",
-            $"Архив открыт только для чтения.\n\n{char.ToUpper(action[0])}{action[1..]} недоступно. " +
-            "Скопируйте нужные файлы (F5) в обычный каталог — там их можно изменять.");
+        await DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Архив"),
+            F("Архив открыт только для чтения.\n\n{0} недоступно. ", Capitalize(T(action))) +
+            T("Скопируйте нужные файлы (F5) в обычный каталог — там их можно изменять."));
         return true;
     }
 
@@ -915,7 +1047,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, "Проводник", ex.Message);
+            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Проводник"), ex.Message);
         }
     }
 
@@ -927,7 +1059,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, "Командная строка", ex.Message);
+            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Командная строка"), ex.Message);
         }
     }
 
@@ -996,7 +1128,7 @@ public sealed partial class MainWindow : Window
         bool queued = job.State == BackgroundJobState.Queued;
         bool paused = job.State == BackgroundJobState.Paused;
 
-        OpTitle.Text = queued ? $"{job.Title} — в очереди" : paused ? $"{job.Title} — пауза" : job.Title;
+        OpTitle.Text = queued ? F("{0} — в очереди", job.Title) : paused ? F("{0} — пауза", job.Title) : job.Title;
         OpCurrent.Text = queued || string.IsNullOrEmpty(job.CurrentItem) ? job.Description : job.CurrentItem;
         OpProgress.IsIndeterminate = queued || job.IsIndeterminate;
         OpProgress.Value = job.Percent;
@@ -1006,7 +1138,7 @@ public sealed partial class MainWindow : Window
             : string.IsNullOrEmpty(job.SpeedText) ? job.EtaText : $"{job.SpeedText} · {job.EtaText}";
 
         OpPause.IsEnabled = job.CanPause;
-        OpPause.Content = paused ? "Продолжить" : "Пауза";
+        OpPause.Content = paused ? T("Продолжить") : T("Пауза");
         OpCancel.IsEnabled = job.CanCancel;
     }
 
@@ -1061,7 +1193,7 @@ public sealed partial class MainWindow : Window
                 }
 
                 _conflictTcs = tcs;
-                ConflictText.Text = $"Объект уже существует:\n{info.TargetPath}";
+                ConflictText.Text = F("Объект уже существует:\n{0}", info.TargetPath);
                 ConflictPanel.Visibility = Visibility.Visible;
                 return;
             }
@@ -1151,14 +1283,14 @@ public sealed partial class MainWindow : Window
             string text = string.Join("\n\n", job.Errors.Take(25));
             if (job.Errors.Count > 25)
             {
-                text += $"\n\n…и ещё {job.Errors.Count - 25}";
+                text += F("\n\n…и ещё {0}", job.Errors.Count - 25);
             }
 
-            await DialogHelper.MessageAsync(RootGrid.XamlRoot, $"Ошибки ({job.Errors.Count})", text);
+            await DialogHelper.MessageAsync(RootGrid.XamlRoot, F("Ошибки ({0})", job.Errors.Count), text);
         }
         else if (job.State == BackgroundJobState.Completed && OperationManager.Instance.Current is null)
         {
-            StatusText.Text = $"{job.Title}: готово";
+            StatusText.Text = F("{0}: готово", job.Title);
             UiAnimations.Pulse(StatusText, 320, 0.4);
         }
     }
@@ -1181,8 +1313,8 @@ public sealed partial class MainWindow : Window
 
         ToastIcon.Glyph = failed ? "\uE7BA" : cancelled ? "\uE711" : "\uE73E";
         ToastTitle.Text = failed
-            ? $"{job.Title}: ошибка"
-            : cancelled ? $"{job.Title}: отменено" : $"{job.Title} завершено";
+            ? F("{0}: ошибка", job.Title)
+            : cancelled ? F("{0}: отменено", job.Title) : F("{0} завершено", job.Title);
 
         string details = job.Details;
         if (string.IsNullOrWhiteSpace(details)) details = job.Description;
@@ -1249,8 +1381,8 @@ public sealed partial class MainWindow : Window
 
         BackgroundButton.Visibility = total > 0 ? Visibility.Visible : Visibility.Collapsed;
         BackgroundButton.Content = active > 0
-            ? $"Фоновые операции: {active}"
-            : $"Фоновые операции: {total}";
+            ? F("Фоновые операции: {0}", active)
+            : F("Фоновые операции: {0}", total);
     }
 
     private void OnBackgroundButtonClick(object sender, RoutedEventArgs e) => BackgroundOperationsWindow.ShowWindow();
@@ -1498,11 +1630,11 @@ public sealed partial class MainWindow : Window
             Clipboard.SetContent(package);
             Clipboard.Flush();
 
-            StatusText.Text = $"Скопировано в буфер обмена: {items.Count}";
+            StatusText.Text = F("Скопировано в буфер обмена: {0}", items.Count);
         }
         catch (Exception ex)
         {
-            await DialogHelper.MessageAsync(RootGrid.XamlRoot, "Буфер обмена", ex.Message);
+            await DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Буфер обмена"), ex.Message);
         }
     }
 
@@ -1521,7 +1653,7 @@ public sealed partial class MainWindow : Window
             string target = _activePanel.CurrentPath;
 
             await RunOperationAsync(
-                move ? "Перемещение из буфера" : "Вставка из буфера",
+                move ? T("Перемещение из буфера") : T("Вставка из буфера"),
                 $"{Formatting.FormatCount(paths.Count, "объект", "объекта", "объектов")} → {target}",
                 move ? OperationKind.Move : OperationKind.Copy,
                 (progress, conflict, token, pause) => move
@@ -1531,7 +1663,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            await DialogHelper.MessageAsync(RootGrid.XamlRoot, "Вставка", ex.Message);
+            await DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Вставка"), ex.Message);
         }
     }
 
@@ -1545,7 +1677,7 @@ public sealed partial class MainWindow : Window
         if (string.IsNullOrEmpty(target)) return;
 
         await RunOperationAsync(
-            e.Move ? "Перемещение" : "Копирование",
+            e.Move ? T("Перемещение") : T("Копирование"),
             $"{Formatting.FormatCount(e.Paths.Count, "объект", "объекта", "объектов")} → {target}",
             e.Move ? OperationKind.Move : OperationKind.Copy,
             (progress, conflict, token, pause) => e.Move
@@ -1566,9 +1698,9 @@ public sealed partial class MainWindow : Window
         {
             XamlRoot = RootGrid.XamlRoot,
             RequestedTheme = App.CurrentTheme,
-            Title = "Поиск файлов",
+            Title = T("Поиск файлов"),
             Content = panel,
-            CloseButtonText = "Закрыть"
+            CloseButtonText = T("Закрыть")
         };
 
         try
@@ -1630,13 +1762,13 @@ public sealed partial class MainWindow : Window
 
         var add = new MenuFlyoutItem
         {
-            Text = "Добавить текущий каталог",
+            Text = T("Добавить текущий каталог"),
             Icon = new FontIcon { Glyph = "\uE710" }
         };
         add.Click += (_, _) => AddCurrentToFavorites();
         flyout.Items.Add(add);
 
-        var remove = new MenuFlyoutItem { Text = "Убрать текущий каталог из избранного" };
+        var remove = new MenuFlyoutItem { Text = T("Убрать текущий каталог из избранного") };
         remove.Click += (_, _) => RemoveCurrentFromFavorites();
         flyout.Items.Add(remove);
 
@@ -1653,7 +1785,7 @@ public sealed partial class MainWindow : Window
         _settings.Favorites.Add(path);
         SettingsService.Save(_settings);
         RebuildFavorites();
-        StatusText.Text = $"Добавлено в избранное: {path}";
+        StatusText.Text = F("Добавлено в избранное: {0}", path);
     }
 
     private void RemoveCurrentFromFavorites()
@@ -1669,7 +1801,7 @@ public sealed partial class MainWindow : Window
         bool ok = await _activePanel.NavigateAsync(path);
         if (!ok)
         {
-            await DialogHelper.MessageAsync(RootGrid.XamlRoot, "Переход", $"Не удалось открыть каталог:\n{path}");
+            await DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Переход"), F("Не удалось открыть каталог:\n{0}", path));
         }
 
         _activePanel.FocusList();
@@ -1714,8 +1846,8 @@ public sealed partial class MainWindow : Window
 
     private void ShowHelp()
     {
-        _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, "Горячие клавиши",
-            """
+        _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Горячие клавиши"),
+            T("""
             F1 — эта справка
             F2 — обновить панель
             F3 — просмотр файла
@@ -1747,7 +1879,7 @@ public sealed partial class MainWindow : Window
             Курсор и пометки:
               • помеченная строка — инверсия цвета: в светлой теме чёрный фон
                 с белым текстом, в тёмной — белый фон с чёрным текстом;
-              • синяя строка в рамке — курсор панели;
+              • акцентная строка в рамке — курсор панели;
               • ↑ / ↓, PgUp / PgDn, Home / End — двигают только курсор;
               • Пробел или Insert — пометить / снять пометку и перейти ниже;
               • Shift+↑ / Shift+↓ — пометить диапазон;
@@ -1757,13 +1889,14 @@ public sealed partial class MainWindow : Window
 
             Панель:
               • «..» — переход в родительский каталог (Enter или двойной щелчок);
-              • правая кнопка — только выделяет элемент, меню не открывается;
+              • короткий щелчок правой кнопкой — пометить / снять пометку файла;
+              • перетаскивание с зажатой правой кнопкой — пометка диапазона;
               • удержание правой кнопки (~0,5 с) — контекстное меню;
-              • Shift+F10 — контекстное меню для строки под курсором;
-              • правая кнопка по уже выделенному элементу сохраняет групповое выделение.
+              • Shift+F10 — контекстное меню для строки под курсором.
 
             Оформление (меню «Вид»):
-              • Тема — как в системе, светлая или тёмная;
+              • Тема — как в системе, светлая, тёмная, AMOLED (чёрная) или новогодняя (тёмно-зелёная с красным);
+              • Язык — 16 языков интерфейса, переключается сразу;
               • Эффекты прозрачности — полупрозрачные панели и размытие фона
                 (Mica/Acrylic, Windows 11);
               • Анимации — плавное появление окна и окна операции;
@@ -1787,18 +1920,18 @@ public sealed partial class MainWindow : Window
               • операции выполняются по одной, остальные ждут в очереди;
               • «Команды → Фоновые операции…» или кнопка в строке состояния —
                 открыть окно очереди (пауза, отмена, скорость, оставшееся время).
-            """);
+            """));
     }
 
     private void OnAboutClick(object sender, RoutedEventArgs e)
     {
-        _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, "О программе",
-            "ArchCommander — двухпанельный файловый менеджер.\n\n" +
+        _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, T("О программе"),
+            T("ArchCommander — двухпанельный файловый менеджер.\n\n") +
             "WinUI 3 / Windows App SDK, .NET 10.\n\n" +
-            "Возможности: две независимые панели, история переходов, сортировка и фильтры, " +
-            "копирование и перемещение с обработкой конфликтов и прогрессом, " +
-            "фоновые операции с очередью, паузой и скоростью, удаление в корзину, " +
-            "поиск файлов, встроенный просмотрщик, избранные каталоги, буфер обмена и drag-and-drop.");
+            T("Возможности: две независимые панели, история переходов, сортировка и фильтры, " +
+              "копирование и перемещение с обработкой конфликтов и прогрессом, " +
+              "фоновые операции с очередью, паузой и скоростью, удаление в корзину, " +
+              "поиск файлов, встроенный просмотрщик, избранные каталоги, буфер обмена и drag-and-drop."));
     }
 
     // -------------------------------------------------------------- обработчики меню и кнопок
@@ -1840,11 +1973,11 @@ public sealed partial class MainWindow : Window
             package.SetText(text);
             Clipboard.SetContent(package);
             Clipboard.Flush();
-            StatusText.Text = "Путь скопирован в буфер обмена";
+            StatusText.Text = T("Путь скопирован в буфер обмена");
         }
         catch (Exception ex)
         {
-            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, "Буфер обмена", ex.Message);
+            _ = DialogHelper.MessageAsync(RootGrid.XamlRoot, T("Буфер обмена"), ex.Message);
         }
     }
 
@@ -1916,22 +2049,22 @@ public sealed partial class MainWindow : Window
     {
         var pathBox = new TextBox
         {
-            Header = "Сетевая папка",
-            PlaceholderText = @"\\сервер\ресурс",
+            Header = T("Сетевая папка"),
+            PlaceholderText = T(@"\\сервер\ресурс"),
             Text = @"\\"
         };
 
         var userBox = new TextBox
         {
-            Header = "Пользователь (пусто — текущие учётные данные Windows)",
-            PlaceholderText = @"DOMAIN\user или user"
+            Header = T("Пользователь (пусто — текущие учётные данные Windows)"),
+            PlaceholderText = T(@"DOMAIN\user или user")
         };
 
-        var passwordBox = new PasswordBox { Header = "Пароль" };
+        var passwordBox = new PasswordBox { Header = T("Пароль") };
 
         var persistentBox = new CheckBox
         {
-            Content = "Запомнить подключение (профиль Windows)",
+            Content = T("Запомнить подключение (профиль Windows)"),
             IsChecked = true
         };
 
@@ -1953,10 +2086,10 @@ public sealed partial class MainWindow : Window
         {
             XamlRoot = RootGrid.XamlRoot,
             RequestedTheme = App.CurrentTheme,
-            Title = "Подключение к сетевой папке",
+            Title = T("Подключение к сетевой папке"),
             Content = panel,
-            PrimaryButtonText = "Подключить",
-            CloseButtonText = "Отмена",
+            PrimaryButtonText = T("Подключить"),
+            CloseButtonText = T("Отмена"),
             DefaultButton = ContentDialogButton.Primary
         };
 
@@ -1965,7 +2098,7 @@ public sealed partial class MainWindow : Window
             string path = pathBox.Text.Trim();
             if (path.Length <= 2)
             {
-                error.Text = @"Укажите путь вида \\сервер\ресурс";
+                error.Text = T(@"Укажите путь вида \\сервер\ресурс");
                 error.Visibility = Visibility.Visible;
                 args.Cancel = true;
                 return;

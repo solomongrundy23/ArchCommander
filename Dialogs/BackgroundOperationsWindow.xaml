@@ -24,7 +24,7 @@
             <TextBlock
                 FontSize="18"
                 FontWeight="SemiBold"
-                Text="Фоновые операции" />
+                Text="{Binding [фоновые_операции_b2af10ce], Source={StaticResource Loc}}" />
             <TextBlock
                 x:Name="QueueSummary"
                 VerticalAlignment="Bottom"
@@ -35,7 +35,7 @@
                 VerticalAlignment="Bottom"
                 FontSize="12"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                Text="· сон заблокирован"
+                Text="{Binding [сон_заблокирован_ae35609c], Source={StaticResource Loc}}"
                 Visibility="Collapsed" />
         </StackPanel>
 
@@ -50,7 +50,7 @@
                 <TextBlock
                     x:Name="CurrentTitle"
                     FontWeight="SemiBold"
-                    Text="Нет активных операций" />
+                    Text="{Binding [нет_активных_операций_a1a8c547], Source={StaticResource Loc}}" />
                 <TextBlock
                     x:Name="CurrentItem"
                     FontSize="12"
@@ -77,13 +77,13 @@
                         x:Name="PauseButton"
                         MinWidth="110"
                         Click="OnPauseClick"
-                        Content="Пауза"
+                        Content="{Binding [пауза_f01e5afc], Source={StaticResource Loc}}"
                         IsEnabled="False" />
                     <Button
                         x:Name="CancelButton"
                         MinWidth="110"
                         Click="OnCancelClick"
-                        Content="Отмена"
+                        Content="{Binding [отмена_b0a26fcb], Source={StaticResource Loc}}"
                         IsEnabled="False" />
                 </StackPanel>
             </StackPanel>
@@ -105,13 +105,13 @@
                     FontSize="12"
                     TextWrapping="Wrap" />
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Click="OnConflictReplaceClick" Content="Заменить" />
-                    <Button Click="OnConflictReplaceAllClick" Content="Заменить все" />
+                    <Button Click="OnConflictReplaceClick" Content="{Binding [заменить_05ad7ee6], Source={StaticResource Loc}}" />
+                    <Button Click="OnConflictReplaceAllClick" Content="{Binding [заменить_все_d20f6f12], Source={StaticResource Loc}}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Click="OnConflictSkipClick" Content="Пропустить" />
-                    <Button Click="OnConflictSkipAllClick" Content="Пропустить все" />
-                    <Button Click="OnConflictCancelClick" Content="Отменить" />
+                    <Button Click="OnConflictSkipClick" Content="{Binding [пропустить_e1abfb01], Source={StaticResource Loc}}" />
+                    <Button Click="OnConflictSkipAllClick" Content="{Binding [пропустить_все_4177ab59], Source={StaticResource Loc}}" />
+                    <Button Click="OnConflictCancelClick" Content="{Binding [отменить_f0c3a97d], Source={StaticResource Loc}}" />
                 </StackPanel>
             </StackPanel>
         </Border>
@@ -165,16 +165,16 @@
             <Button
                 x:Name="CancelAllButton"
                 Click="OnCancelAllClick"
-                Content="Остановить все"
+                Content="{Binding [остановить_все_7e27fd05], Source={StaticResource Loc}}"
                 IsEnabled="False" />
 
             <Button
                 Grid.Column="1"
                 HorizontalAlignment="Left"
                 Click="OnClearClick"
-                Content="Очистить завершённые" />
+                Content="{Binding [очистить_завершённые_150a2c32], Source={StaticResource Loc}}" />
 
-            <Button Grid.Column="2" Click="OnCloseClick" Content="Закрыть" />
+            <Button Grid.Column="2" Click="OnCloseClick" Content="{Binding [закрыть_23b64977], Source={StaticResource Loc}}" />
         </Grid>
     </Grid>
 </Window>

@@ -29,14 +29,14 @@
             <TextBox
                 x:Name="MaskBox"
                 FontFamily="Consolas"
-                Header="Маска файлов (например, *.txt;*.log)"
+                Header="{Binding [маска_файлов_например_txt_log_f2b431bd], Source={StaticResource Loc}}"
                 Text="*.*" />
 
             <CheckBox
                 x:Name="RecurseBox"
                 Grid.Column="1"
                 VerticalAlignment="Bottom"
-                Content="Включая подкаталоги"
+                Content="{Binding [включая_подкаталоги_bb7d9131], Source={StaticResource Loc}}"
                 IsChecked="True" />
 
             <Button
@@ -45,7 +45,7 @@
                 MinWidth="110"
                 VerticalAlignment="Bottom"
                 Click="OnSearchClick"
-                Content="Найти"
+                Content="{Binding [найти_540b3db1], Source={StaticResource Loc}}"
                 Style="{StaticResource AccentButtonStyle}" />
         </Grid>
 
@@ -93,6 +93,6 @@
             Grid.Row="3"
             FontSize="12"
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-            Text="Укажите маску и нажмите «Найти»." />
+            Text="{Binding [укажите_маску_и_нажмите_найти_22f4480d], Source={StaticResource Loc}}" />
     </Grid>
 </UserControl>

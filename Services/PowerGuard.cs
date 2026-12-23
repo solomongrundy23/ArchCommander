@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using static ArchCommander.Services.Localization;
 
 namespace ArchCommander.Services;
 
@@ -59,7 +60,7 @@ public static class PowerGuard
                 {
                     Version = POWER_REQUEST_CONTEXT_VERSION,
                     Flags = POWER_REQUEST_CONTEXT_SIMPLE_STRING,
-                    SimpleReasonString = "Идёт копирование или перемещение файлов"
+                    SimpleReasonString = Localization.T("Идёт копирование или перемещение файлов")
                 };
 
                 _request = PowerCreateRequest(ref context);

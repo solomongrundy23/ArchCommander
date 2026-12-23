@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using ArchCommander.Services;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI;
 
@@ -94,7 +95,7 @@ public sealed class FileEntry : INotifyPropertyChanged
 
     // ------------------------------------------------------------ отображение
 
-    public string SizeText => IsParent ? "ВВЕРХ" : IsDirectory ? "<ПАПКА>" : Formatting.FormatSize(Size);
+    public string SizeText => IsParent ? Localization.T("ВВЕРХ") : IsDirectory ? Localization.T("<ПАПКА>") : Formatting.FormatSize(Size);
     public string DateText => IsParent || Modified == default ? string.Empty : Modified.ToString("dd.MM.yyyy HH:mm");
 
     public override string ToString() => Name;
@@ -156,12 +157,14 @@ public sealed class FileEntry : INotifyPropertyChanged
 }
 
 /// <summary>
-/// Цвета строк: курсор — синий, помеченные — тёмно-красные,
-/// курсор в неактивной панели — серый.
+/// Цвета строк: курсор — акцент темы, пометка — «реверсивная» (контрастная),
+/// в неактивной панели курсор приглушён. Палитра задаётся темой (ThemeService).
 /// </summary>
 public static class FileRowVisuals
 {
-    private static bool _light = true;
+    private static ArchCommander.Services.ThemePalette _palette =
+        ArchCommander.Services.ThemeService.GetPalette(
+            ArchCommander.Services.AppThemeMode.Light, systemLight: true);
 
     private static SolidColorBrush? _cursorActive;
     private static SolidColorBrush? _cursorInactive;
@@ -177,11 +180,10 @@ public static class FileRowVisuals
     private static SolidColorBrush? _cursorBorderOnMarked;
     private static SolidColorBrush? _mutedOnMarked;
 
-    public static void SetTheme(bool light)
+    public static void SetTheme(ArchCommander.Services.ThemePalette palette)
     {
-        if (_light == light) return;
+        _palette = palette;
 
-        _light = light;
         _cursorActive = null;
         _cursorInactive = null;
         _marked = null;
@@ -198,26 +200,21 @@ public static class FileRowVisuals
 
     public static Brush? Background(bool marked, bool cursor, bool panelActive)
     {
-        // Пометка — «реверсивный» цвет: в светлой теме чёрный фон, в тёмной белый.
+        // Пометка — «реверсивный» цвет: в светлой теме чёрный фон,
+        // в тёмной/AMOLED/новогодней — светлый фон с тёмным текстом.
         if (marked)
         {
-            return _marked ??= new SolidColorBrush(_light
-                ? Color.FromArgb(0xFF, 0x00, 0x00, 0x00)
-                : Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
+            return _marked ??= new SolidColorBrush(_palette.MarkBackground);
         }
 
         if (cursor)
         {
             if (!panelActive)
             {
-                return _cursorInactive ??= new SolidColorBrush(_light
-                    ? Color.FromArgb(0xFF, 0x9A, 0x9A, 0x9A)
-                    : Color.FromArgb(0xFF, 0x55, 0x55, 0x55));
+                return _cursorInactive ??= new SolidColorBrush(_palette.CursorInactive);
             }
 
-            return _cursorActive ??= new SolidColorBrush(_light
-                ? Color.FromArgb(0xFF, 0x11, 0x5E, 0xB8)
-                : Color.FromArgb(0xFF, 0x1E, 0x5A, 0xA8));
+            return _cursorActive ??= new SolidColorBrush(_palette.CursorActive);
         }
 
         return null;
@@ -227,47 +224,37 @@ public static class FileRowVisuals
     {
         if (marked)
         {
-            return _onMarked ??= new SolidColorBrush(_light
-                ? Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF)
-                : Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+            return _onMarked ??= new SolidColorBrush(_palette.MarkText);
         }
 
         if (cursor)
         {
-            return _onCursor ??= new SolidColorBrush(Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
+            return _onCursor ??= new SolidColorBrush(_palette.CursorText);
         }
 
-        return _normalForeground ??= new SolidColorBrush(_light
-            ? Color.FromArgb(0xFF, 0x1A, 0x1A, 0x1A)
-            : Color.FromArgb(0xFF, 0xF2, 0xF2, 0xF2));
+        return _normalForeground ??= new SolidColorBrush(_palette.NormalText);
     }
 
     public static Brush? MutedForeground(bool marked, bool cursor, bool panelActive)
     {
         if (marked)
         {
-            return _mutedOnMarked ??= new SolidColorBrush(_light
-                ? Color.FromArgb(0xD8, 0xFF, 0xFF, 0xFF)
-                : Color.FromArgb(0xC0, 0x00, 0x00, 0x00));
+            return _mutedOnMarked ??= new SolidColorBrush(_palette.MarkMuted);
         }
 
         if (cursor)
         {
-            return _mutedOnSelection ??= new SolidColorBrush(Color.FromArgb(0xD8, 0xFF, 0xFF, 0xFF));
+            return _mutedOnSelection ??= new SolidColorBrush(_palette.CursorMuted);
         }
 
-        return _mutedNormal ??= new SolidColorBrush(_light
-            ? Color.FromArgb(0xFF, 0x6E, 0x6E, 0x6E)
-            : Color.FromArgb(0xFF, 0xA8, 0xA8, 0xA8));
+        return _mutedNormal ??= new SolidColorBrush(_palette.NormalMuted);
     }
 
     public static Brush? MarkStripe(bool marked)
     {
         if (!marked) return _noStripe ??= new SolidColorBrush(Color.FromArgb(0x00, 0x00, 0x00, 0x00));
 
-        return _stripe ??= new SolidColorBrush(_light
-            ? Color.FromArgb(0xFF, 0xE5, 0x39, 0x35)
-            : Color.FromArgb(0xFF, 0xFF, 0x6B, 0x6B));
+        return _stripe ??= new SolidColorBrush(_palette.Stripe);
     }
 
     /// <summary>Рамка курсора: контрастна и на помеченной (реверсивной) строке.</summary>
@@ -277,11 +264,9 @@ public static class FileRowVisuals
 
         if (marked)
         {
-            return _cursorBorderOnMarked ??= new SolidColorBrush(_light
-                ? Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF)
-                : Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+            return _cursorBorderOnMarked ??= new SolidColorBrush(_palette.MarkCursorBorder);
         }
 
-        return _cursorBorder ??= new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF));
+        return _cursorBorder ??= new SolidColorBrush(_palette.CursorBorder);
     }
 }

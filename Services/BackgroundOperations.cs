@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
 using ArchCommander.Models;
+using static ArchCommander.Services.Localization;
 
 namespace ArchCommander.Services;
 
@@ -96,12 +97,12 @@ public sealed class BackgroundJob : INotifyPropertyChanged
 
     public string StatusText => State switch
     {
-        BackgroundJobState.Queued => "В очереди",
-        BackgroundJobState.Running => "Выполняется",
-        BackgroundJobState.Paused => "Пауза",
-        BackgroundJobState.Completed => "Готово",
-        BackgroundJobState.Cancelled => "Отменено",
-        BackgroundJobState.Failed => "Ошибка",
+        BackgroundJobState.Queued => T("В очереди"),
+        BackgroundJobState.Running => T("Выполняется"),
+        BackgroundJobState.Paused => T("Пауза"),
+        BackgroundJobState.Completed => T("Готово"),
+        BackgroundJobState.Cancelled => T("Отменено"),
+        BackgroundJobState.Failed => T("Ошибка"),
         _ => string.Empty
     };
 
@@ -150,16 +151,16 @@ public sealed class BackgroundJob : INotifyPropertyChanged
 
     public string ProgressText => State switch
     {
-        BackgroundJobState.Queued => "ожидание",
+        BackgroundJobState.Queued => T("ожидание"),
         BackgroundJobState.Completed => "100%",
         _ => IsIndeterminate ? string.Empty : $"{Percent:0}%"
     };
 
     public string KindText => Kind switch
     {
-        OperationKind.Copy => "Копирование",
-        OperationKind.Move => "Перемещение",
-        OperationKind.Delete => "Удаление",
+        OperationKind.Copy => T("Копирование"),
+        OperationKind.Move => T("Перемещение"),
+        OperationKind.Delete => T("Удаление"),
         _ => Title
     };
 
@@ -264,12 +265,12 @@ public sealed class BackgroundJob : INotifyPropertyChanged
         if (_bytesTotal > 0 && _bytesDone > 0 && seconds > 0)
         {
             double speed = _bytesDone / seconds;
-            SpeedText = $"{Formatting.FormatSize((long)speed)}/с";
+            SpeedText = F("{0}/с", Formatting.FormatSize((long)speed));
 
             long remaining = _bytesTotal - _bytesDone;
             if (speed > 1024)
             {
-                EtaText = $"осталось {FormatTime(remaining / speed)}";
+                EtaText = F("осталось {0}", FormatTime(remaining / speed));
             }
         }
         else if (_itemsTotal > 0 && _itemsDone > 0)
@@ -277,8 +278,8 @@ public sealed class BackgroundJob : INotifyPropertyChanged
             double itemsPerSecond = _itemsDone / seconds;
             if (itemsPerSecond > 0.1)
             {
-                SpeedText = $"{itemsPerSecond:0.#} об./с";
-                EtaText = $"осталось {FormatTime((_itemsTotal - _itemsDone) / itemsPerSecond)}";
+                SpeedText = F("{0:0.#} об./с", itemsPerSecond);
+                EtaText = F("осталось {0}", FormatTime((_itemsTotal - _itemsDone) / itemsPerSecond));
             }
         }
     }
@@ -289,12 +290,12 @@ public sealed class BackgroundJob : INotifyPropertyChanged
 
         if (_itemsTotal > 0)
         {
-            parts.Add($"{_itemsDone} из {_itemsTotal}");
+            parts.Add(F("{0} из {1}", _itemsDone, _itemsTotal));
         }
 
         if (_bytesTotal > 0)
         {
-            parts.Add($"{Formatting.FormatSize(_bytesDone)} из {Formatting.FormatSize(_bytesTotal)}");
+            parts.Add(F("{0} из {1}", Formatting.FormatSize(_bytesDone), Formatting.FormatSize(_bytesTotal)));
         }
 
         return string.Join(" · ", parts);

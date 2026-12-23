@@ -30,6 +30,9 @@ public sealed class AppSettings
 
     /// <summary>Уведомления о завершении операций.</summary>
     public bool NotificationsEnabled { get; set; } = true;
+
+    /// <summary>Язык интерфейса: "auto" (как в системе) или код из Localization.Languages.</summary>
+    public string Language { get; set; } = "auto";
 }
 
 public static class SettingsService
@@ -87,7 +90,7 @@ public static class SettingsService
         settings.Favorites ??= new List<string>();
 
         if (string.IsNullOrWhiteSpace(settings.Theme) ||
-            (settings.Theme is not ("System" or "Light" or "Dark")))
+            (settings.Theme is not ("System" or "Light" or "Dark" or "Amoled" or "NewYear")))
         {
             settings.Theme = "System";
         }

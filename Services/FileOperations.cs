@@ -2,6 +2,7 @@ using System.Buffers;
 using System.IO;
 using System.Runtime.InteropServices;
 using ArchCommander.Models;
+using static ArchCommander.Services.Localization;
 
 namespace ArchCommander.Services;
 
@@ -178,7 +179,7 @@ public static class FileOperations
         }
 
         result.ItemsDone = doneItems;
-        result.Summary = $"Обработано объектов: {doneItems} из {totalItems}";
+        result.Summary = F("Обработано объектов: {0} из {1}", doneItems, totalItems);
         return result;
     }
 
@@ -206,7 +207,7 @@ public static class FileOperations
             {
                 if (FileSystemService.IsSubPath(targetDirectory, source))
                 {
-                    throw new InvalidOperationException($"Нельзя копировать каталог «{source}» внутрь самого себя.");
+                    throw new InvalidOperationException(F("Нельзя копировать каталог «{0}» внутрь самого себя.", source));
                 }
 
                 plan.Add(new PlanItem(source, destination, 0, true));
@@ -363,13 +364,13 @@ public static class FileOperations
 
                 if (FileSystemService.PathsEqual(destination, source))
                 {
-                    result.Errors.Add($"{source}: источник и назначение совпадают.");
+                    result.Errors.Add(F("{0}: источник и назначение совпадают.", source));
                     continue;
                 }
 
                 if (isDirectory && FileSystemService.IsSubPath(targetDirectory, source))
                 {
-                    result.Errors.Add($"{source}: нельзя переместить каталог внутрь самого себя.");
+                    result.Errors.Add(F("{0}: нельзя переместить каталог внутрь самого себя.", source));
                     continue;
                 }
 
@@ -452,7 +453,7 @@ public static class FileOperations
         }
 
         result.ItemsDone = done;
-        result.Summary = $"Перемещено объектов: {done} из {total}";
+        result.Summary = F("Перемещено объектов: {0} из {1}", done, total);
         return result;
     }
 
@@ -475,11 +476,11 @@ public static class FileOperations
                 if (code == 0)
                 {
                     result.ItemsDone = paths.Count;
-                    result.Summary = $"Удалено в корзину: {paths.Count}";
+                    result.Summary = F("Удалено в корзину: {0}", paths.Count);
                     return;
                 }
 
-                result.Errors.Add($"Не удалось переместить объекты в корзину (код 0x{code:X8}). Выполнено безвозвратное удаление.");
+                result.Errors.Add(F("Не удалось переместить объекты в корзину (код 0x{0:X8}). Выполнено безвозвратное удаление.", code));
             }
 
             foreach (string path in paths)
@@ -506,7 +507,7 @@ public static class FileOperations
                 }
             }
 
-            result.Summary = $"Удалено объектов: {result.ItemsDone} из {paths.Count}";
+            result.Summary = F("Удалено объектов: {0} из {1}", result.ItemsDone, paths.Count);
         }, cancellationToken).ConfigureAwait(false);
 
         return result;

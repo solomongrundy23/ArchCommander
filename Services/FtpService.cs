@@ -1,5 +1,6 @@
 using FluentFTP;
 using ArchCommander.Models;
+using static ArchCommander.Services.Localization;
 
 namespace ArchCommander.Services;
 
@@ -15,7 +16,7 @@ public sealed class FtpConnectionSettings
 
 public sealed record FtpEntry(string Name, string FullPath, bool IsDirectory, long Size, DateTime Modified)
 {
-    public string SizeText => IsDirectory ? "<ПАПКА>" : Formatting.FormatSize(Size);
+    public string SizeText => IsDirectory ? Localization.T("<ПАПКА>") : Formatting.FormatSize(Size);
     public string DateText => Modified == default ? string.Empty : Modified.ToLocalTime().ToString("dd.MM.yyyy HH:mm");
     public string Glyph => IsDirectory ? "\uE8B7" : "\uE8A5";
     public override string ToString() => Name;
@@ -179,7 +180,7 @@ public sealed class FtpService : IAsyncDisposable
     }
 
     private AsyncFtpClient Require() =>
-        _client ?? throw new InvalidOperationException("Нет подключения к FTP-серверу.");
+        _client ?? throw new InvalidOperationException(Localization.T("Нет подключения к FTP-серверу."));
 
     public async ValueTask DisposeAsync() => await DisconnectAsync();
 }

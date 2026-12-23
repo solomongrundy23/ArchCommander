@@ -1,5 +1,6 @@
 using Microsoft.Windows.AppNotifications;
 using Microsoft.Windows.AppNotifications.Builder;
+using static ArchCommander.Services.Localization;
 
 namespace ArchCommander.Services;
 
@@ -144,9 +145,9 @@ public static class OperationNotifier
             {
                 string stateText = job.State switch
                 {
-                    BackgroundJobState.Queued => "в очереди",
-                    BackgroundJobState.Paused => "пауза",
-                    _ => "выполняется"
+                    BackgroundJobState.Queued => T("в очереди"),
+                    BackgroundJobState.Paused => T("пауза"),
+                    _ => T("выполняется")
                 };
 
                 var builder = new AppNotificationBuilder()
@@ -215,8 +216,8 @@ public static class OperationNotifier
             bool cancelled = job.State == BackgroundJobState.Cancelled;
 
             string title = failed
-                ? $"{job.Title}: ошибка"
-                : cancelled ? $"{job.Title}: отменено" : $"{job.Title} завершено";
+                ? F("{0}: ошибка", job.Title)
+                : cancelled ? F("{0}: отменено", job.Title) : F("{0} завершено", job.Title);
 
             string details = string.IsNullOrWhiteSpace(job.Details) ? job.Description : job.Details;
             if (failed && job.Errors.Count > 0) details = job.Errors[0];
@@ -227,7 +228,7 @@ public static class OperationNotifier
 
             if (failed)
             {
-                builder.AddText($"Ошибок: {job.Errors.Count}");
+                builder.AddText(F("Ошибок: {0}", job.Errors.Count));
             }
 
             var notification = builder.BuildNotification();

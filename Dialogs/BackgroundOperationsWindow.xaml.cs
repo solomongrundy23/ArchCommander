@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
 using Windows.Graphics;
+using static ArchCommander.Services.Localization;
 
 namespace ArchCommander.Dialogs;
 
@@ -24,9 +25,10 @@ public sealed partial class BackgroundOperationsWindow : Window
     {
         InitializeComponent();
 
-        Title = "Фоновые операции — ArchCommander";
+        Title = T("Фоновые операции — ArchCommander");
 
         RootGrid.RequestedTheme = App.CurrentTheme;
+        ThemeService.ApplyWindowBackground(RootGrid, App.CurrentTheme);
         WindowChrome.Apply(this, WindowChrome.IsLight(App.CurrentTheme));
 
         if (App.AnimationsEnabled)
@@ -113,8 +115,8 @@ public sealed partial class BackgroundOperationsWindow : Window
         int total = manager.Jobs.Count;
 
         QueueSummary.Text = active > 0
-            ? $"в очереди: {active}"
-            : total > 0 ? "все операции завершены" : string.Empty;
+            ? F("в очереди: {0}", active)
+            : total > 0 ? T("все операции завершены") : string.Empty;
 
         KeepAwakeText.Visibility = PowerGuard.IsActive ? Visibility.Visible : Visibility.Collapsed;
 
@@ -122,13 +124,13 @@ public sealed partial class BackgroundOperationsWindow : Window
 
         if (job is null)
         {
-            CurrentTitle.Text = active > 0 ? "Подготовка…" : "Нет активных операций";
+            CurrentTitle.Text = active > 0 ? T("Подготовка…") : T("Нет активных операций");
             CurrentItem.Text = string.Empty;
             CurrentDetails.Text = string.Empty;
             CurrentSpeed.Text = string.Empty;
             CurrentProgress.Visibility = Visibility.Collapsed;
             PauseButton.IsEnabled = false;
-            PauseButton.Content = "Пауза";
+            PauseButton.Content = T("Пауза");
             CancelButton.IsEnabled = false;
             return;
         }
@@ -146,7 +148,7 @@ public sealed partial class BackgroundOperationsWindow : Window
             : string.IsNullOrEmpty(job.SpeedText) ? job.EtaText : $"{job.SpeedText} · {job.EtaText}";
 
         PauseButton.IsEnabled = job.CanPause;
-        PauseButton.Content = job.State == BackgroundJobState.Paused ? "Продолжить" : "Пауза";
+        PauseButton.Content = job.State == BackgroundJobState.Paused ? T("Продолжить") : T("Пауза");
         CancelButton.IsEnabled = job.CanCancel;
     }
 
@@ -177,7 +179,7 @@ public sealed partial class BackgroundOperationsWindow : Window
         }
 
         _pendingConflict = tcs;
-        ConflictText.Text = $"Объект уже существует:\n{info.TargetPath}";
+        ConflictText.Text = F("Объект уже существует:\n{0}", info.TargetPath);
         ConflictPanel.Visibility = Visibility.Visible;
         Activate();
     }

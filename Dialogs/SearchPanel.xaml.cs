@@ -6,6 +6,7 @@ using ArchCommander.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using static ArchCommander.Services.Localization;
 
 namespace ArchCommander.Dialogs;
 
@@ -45,7 +46,7 @@ public sealed partial class SearchPanel : UserControl
         string root = RootPath;
         if (string.IsNullOrEmpty(root) || !Directory.Exists(root))
         {
-            StatusLabel.Text = "Каталог для поиска недоступен.";
+            StatusLabel.Text = T("Каталог для поиска недоступен.");
             return;
         }
 
@@ -58,9 +59,9 @@ public sealed partial class SearchPanel : UserControl
         _cts = cts;
         CancellationToken token = cts.Token;
 
-        SearchButton.Content = "Остановить";
+        SearchButton.Content = T("Остановить");
         SearchProgress.Visibility = Visibility.Visible;
-        StatusLabel.Text = "Поиск…";
+        StatusLabel.Text = T("Поиск…");
 
         var dispatcher = DispatcherQueue;
         int found = 0;
@@ -96,7 +97,7 @@ public sealed partial class SearchPanel : UserControl
                         continue;
                     }
 
-                    dispatcher.TryEnqueue(() => StatusLabel.Text = $"Поиск… {directory}");
+                    dispatcher.TryEnqueue(() => StatusLabel.Text = F("Поиск… {0}", directory));
 
                     foreach (var info in items)
                     {
@@ -131,7 +132,7 @@ public sealed partial class SearchPanel : UserControl
                                 if (_results.Count >= MaxResults) return;
                                 _results.Add(result);
                                 found = _results.Count;
-                                StatusLabel.Text = $"Найдено: {found}";
+                                StatusLabel.Text = F("Найдено: {0}", found);
                             });
                         }
                         catch
@@ -142,21 +143,21 @@ public sealed partial class SearchPanel : UserControl
                 }
             }, token);
 
-            StatusLabel.Text = $"Поиск завершён. Найдено: {_results.Count}";
+            StatusLabel.Text = F("Поиск завершён. Найдено: {0}", _results.Count);
         }
         catch (OperationCanceledException)
         {
-            StatusLabel.Text = $"Поиск остановлен. Найдено: {_results.Count}";
+            StatusLabel.Text = F("Поиск остановлен. Найдено: {0}", _results.Count);
         }
         catch (Exception ex)
         {
-            StatusLabel.Text = $"Ошибка поиска: {ex.Message}";
+            StatusLabel.Text = F("Ошибка поиска: {0}", ex.Message);
         }
         finally
         {
             cts.Dispose();
             if (ReferenceEquals(_cts, cts)) _cts = null;
-            SearchButton.Content = "Найти";
+            SearchButton.Content = T("Найти");
             SearchProgress.Visibility = Visibility.Collapsed;
         }
     }

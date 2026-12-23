@@ -56,44 +56,44 @@
 
             <!--  Меню элемента  -->
             <MenuFlyout x:Key="ItemMenu">
-                <MenuFlyoutItem Text="Открыть" Click="OnContextOpen" />
-                <MenuFlyoutItem Text="Просмотреть (F3)" Click="OnContextView" />
-                <MenuFlyoutItem Text="Изменить (F4)" Click="OnContextEdit" />
+                <MenuFlyoutItem Text="{Binding [открыть_2f1ff3ae], Source={StaticResource Loc}}" Click="OnContextOpen" />
+                <MenuFlyoutItem Text="{Binding [просмотреть_f3_c6675af6], Source={StaticResource Loc}}" Click="OnContextView" />
+                <MenuFlyoutItem Text="{Binding [изменить_f4_ab95f919], Source={StaticResource Loc}}" Click="OnContextEdit" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Text="Копировать (F5)" Click="OnContextCopy" />
-                <MenuFlyoutItem Text="Переместить (F6)" Click="OnContextMove" />
-                <MenuFlyoutItem Text="Переименовать (Shift+F6)" Click="OnContextRename" />
-                <MenuFlyoutItem Text="Удалить (F8)" Click="OnContextDelete" />
+                <MenuFlyoutItem Text="{Binding [копировать_f5_f493ea84], Source={StaticResource Loc}}" Click="OnContextCopy" />
+                <MenuFlyoutItem Text="{Binding [переместить_f6_b653fd6f], Source={StaticResource Loc}}" Click="OnContextMove" />
+                <MenuFlyoutItem Text="{Binding [переименовать_shift_f6_0ad5d916], Source={StaticResource Loc}}" Click="OnContextRename" />
+                <MenuFlyoutItem Text="{Binding [удалить_f8_b95cec64], Source={StaticResource Loc}}" Click="OnContextDelete" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Text="Свойства (Alt+Enter)" Click="OnContextProperties" />
-                <MenuFlyoutItem Text="Показать в проводнике" Click="OnContextExplorer" />
-                <MenuFlyoutItem Text="Командная строка здесь" Click="OnContextConsole" />
+                <MenuFlyoutItem Text="{Binding [свойства_alt_enter_6b9f8bb3], Source={StaticResource Loc}}" Click="OnContextProperties" />
+                <MenuFlyoutItem Text="{Binding [показать_в_проводнике_263dc2ea], Source={StaticResource Loc}}" Click="OnContextExplorer" />
+                <MenuFlyoutItem Text="{Binding [командная_строка_здесь_066d088a], Source={StaticResource Loc}}" Click="OnContextConsole" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Text="Обновить (F2)" Click="OnContextRefresh" />
+                <MenuFlyoutItem Text="{Binding [обновить_f2_e44f1a6e], Source={StaticResource Loc}}" Click="OnContextRefresh" />
             </MenuFlyout>
 
             <!--  Меню свободного места панели  -->
             <MenuFlyout x:Key="PanelMenu">
-                <MenuFlyoutItem Text="Создать каталог (F7)" Click="OnContextNewFolder" />
-                <MenuFlyoutItem Text="Вставить (Ctrl+V)" Click="OnPanelPaste" />
+                <MenuFlyoutItem Text="{Binding [создать_каталог_f7_7b53cc4b], Source={StaticResource Loc}}" Click="OnContextNewFolder" />
+                <MenuFlyoutItem Text="{Binding [вставить_ctrl_v_836390a1], Source={StaticResource Loc}}" Click="OnPanelPaste" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Text="Выделить всё (Ctrl+A)" Click="OnPanelSelectAll" />
+                <MenuFlyoutItem Text="{Binding [выделить_всё_ctrl_a_df14f978], Source={StaticResource Loc}}" Click="OnPanelSelectAll" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Text="Свойства каталога (Alt+Enter)" Click="OnContextProperties" />
-                <MenuFlyoutItem Text="Показать в проводнике" Click="OnContextExplorer" />
-                <MenuFlyoutItem Text="Командная строка здесь" Click="OnContextConsole" />
+                <MenuFlyoutItem Text="{Binding [свойства_каталога_alt_enter_e82b2a7d], Source={StaticResource Loc}}" Click="OnContextProperties" />
+                <MenuFlyoutItem Text="{Binding [показать_в_проводнике_263dc2ea], Source={StaticResource Loc}}" Click="OnContextExplorer" />
+                <MenuFlyoutItem Text="{Binding [командная_строка_здесь_066d088a], Source={StaticResource Loc}}" Click="OnContextConsole" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Text="Обновить (F2)" Click="OnContextRefresh" />
+                <MenuFlyoutItem Text="{Binding [обновить_f2_e44f1a6e], Source={StaticResource Loc}}" Click="OnContextRefresh" />
             </MenuFlyout>
 
             <!--  Меню для служебной строки «..»  -->
             <MenuFlyout x:Key="ParentMenu">
-                <MenuFlyoutItem Text="Перейти в родительский каталог" Click="OnParentGoUp" />
+                <MenuFlyoutItem Text="{Binding [перейти_в_родительский_каталог_f9141585], Source={StaticResource Loc}}" Click="OnParentGoUp" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Text="Создать каталог (F7)" Click="OnContextNewFolder" />
-                <MenuFlyoutItem Text="Вставить (Ctrl+V)" Click="OnPanelPaste" />
+                <MenuFlyoutItem Text="{Binding [создать_каталог_f7_7b53cc4b], Source={StaticResource Loc}}" Click="OnContextNewFolder" />
+                <MenuFlyoutItem Text="{Binding [вставить_ctrl_v_836390a1], Source={StaticResource Loc}}" Click="OnPanelPaste" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Text="Обновить (F2)" Click="OnContextRefresh" />
+                <MenuFlyoutItem Text="{Binding [обновить_f2_e44f1a6e], Source={StaticResource Loc}}" Click="OnContextRefresh" />
             </MenuFlyout>
         </ResourceDictionary>
     </UserControl.Resources>
@@ -134,14 +134,14 @@
                         DropDownOpened="OnDriveComboDropDownOpened"
                         GotFocus="OnControlGotFocus"
                         SelectionChanged="OnDriveComboSelectionChanged"
-                        ToolTipService.ToolTip="Выбор диска (Alt+F1 / Alt+F2)" />
+                        ToolTipService.ToolTip="{Binding [выбор_диска_alt_f1_alt_f2_f6d1a4c1], Source={StaticResource Loc}}" />
 
                     <Button
                         x:Name="UpButton"
                         Grid.Column="1"
                         Padding="8,4,8,4"
                         Click="OnUpClick"
-                        ToolTipService.ToolTip="Вверх (Backspace)">
+                        ToolTipService.ToolTip="{Binding [вверх_backspace_2c766c05], Source={StaticResource Loc}}">
                         <FontIcon FontSize="14" Glyph="&#xE74A;" />
                     </Button>
 
@@ -151,13 +151,13 @@
                         FontFamily="Consolas"
                         GotFocus="OnControlGotFocus"
                         KeyDown="OnPathBoxKeyDown"
-                        ToolTipService.ToolTip="Текущий каталог (Ctrl+L)" />
+                        ToolTipService.ToolTip="{Binding [текущий_каталог_ctrl_l_c6c867c0], Source={StaticResource Loc}}" />
 
                     <Button
                         Grid.Column="3"
                         Padding="8,4,8,4"
                         Click="OnRefreshClick"
-                        ToolTipService.ToolTip="Обновить (F2)">
+                        ToolTipService.ToolTip="{Binding [обновить_f2_e44f1a6e], Source={StaticResource Loc}}">
                         <FontIcon FontSize="14" Glyph="&#xE72C;" />
                     </Button>
 
@@ -166,8 +166,8 @@
                         Grid.Column="4"
                         Width="110"
                         KeyDown="OnFilterBoxKeyDown"
-                        PlaceholderText="маска"
-                        ToolTipService.ToolTip="Фильтр по маске, например *.txt;*.cs (Enter — применить)" />
+                        PlaceholderText="{Binding [маска_aeee44ca], Source={StaticResource Loc}}"
+                        ToolTipService.ToolTip="{Binding [фильтр_по_маске_например_txt_cs_enter_применить_ee4b69a1], Source={StaticResource Loc}}" />
                 </Grid>
             </Border>
 
@@ -294,7 +294,7 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Text="Каталог пуст"
+                    Text="{Binding [каталог_пуст_655b5cce], Source={StaticResource Loc}}"
                     Visibility="Collapsed" />
 
                 <!--  Индикатор загрузки каталога  -->
@@ -315,7 +315,7 @@
                         HorizontalAlignment="Center"
                         FontSize="12"
                         Opacity="0.75"
-                        Text="Открытие каталога…" />
+                        Text="{Binding [открытие_каталога_e693ad31], Source={StaticResource Loc}}" />
                 </StackPanel>
             </Grid>
 

@@ -1,4 +1,5 @@
 using System.IO;
+using ArchCommander.Services;
 using Microsoft.UI.Xaml;
 
 namespace ArchCommander;
@@ -11,10 +12,13 @@ public partial class App : Application
     public static bool AnimationsEnabled { get; set; } = true;
 
     /// <summary>
-    /// Тема, выбранная пользователем (System/Light/Dark). Её же получают диалоги
+    /// Тема, выбранная пользователем. Её же получают диалоги
     /// и дополнительные окна, чтобы оформление совпадало с главным окном.
     /// </summary>
     public static ElementTheme CurrentTheme { get; set; } = ElementTheme.Default;
+
+    /// <summary>Режим темы: System / Light / Dark / Amoled / NewYear.</summary>
+    public static AppThemeMode ThemeMode { get; set; } = AppThemeMode.System;
 
     public App()
     {
@@ -60,12 +64,13 @@ public partial class App : Application
         MainWindow.Activate();
     }
 
-    public static ElementTheme ParseTheme(string? theme) => theme switch
-    {
-        "Light" => ElementTheme.Light,
-        "Dark" => ElementTheme.Dark,
-        _ => ElementTheme.Default
-    };
+    /// <summary>Режимы оформления (хранятся в настройках как строки).</summary>
+    public static readonly string[] ThemeSettings = ["System", "Light", "Dark", "Amoled", "NewYear"];
+
+    public static AppThemeMode ParseThemeMode(string? theme) => ThemeService.Parse(theme);
+
+    public static ElementTheme ParseTheme(string? theme) =>
+        ThemeService.ToElementTheme(ThemeService.Parse(theme));
 
     /// <summary>Каталог активной панели главного окна.</summary>
     public static string ActivePanelPath => (MainWindow as ArchCommander.MainWindow)?.ActivePanelPath ?? string.Empty;

@@ -23,168 +23,181 @@
             x:Name="MainMenu"
             Grid.Row="0"
             IsTabStop="False">
-            <MenuBarItem Title="Файл">
+            <MenuBarItem Title="{Binding [файл_b3f19061], Source={StaticResource Loc}}">
                 <MenuFlyoutItem
                     Click="OnViewClick"
                     KeyboardAcceleratorTextOverride="F3"
-                    Text="Просмотреть" />
+                    Text="{Binding [просмотреть_d568d610], Source={StaticResource Loc}}" />
                 <MenuFlyoutItem
                     Click="OnEditClick"
                     KeyboardAcceleratorTextOverride="F4"
-                    Text="Изменить" />
+                    Text="{Binding [изменить_700f2400], Source={StaticResource Loc}}" />
                 <MenuFlyoutSeparator />
                 <MenuFlyoutItem
                     Click="OnCopyClick"
                     KeyboardAcceleratorTextOverride="F5"
-                    Text="Копировать…" />
+                    Text="{Binding [копировать_eb36495a], Source={StaticResource Loc}}" />
                 <MenuFlyoutItem
                     Click="OnMoveClick"
                     KeyboardAcceleratorTextOverride="F6"
-                    Text="Переместить…" />
+                    Text="{Binding [переместить_798dffaa], Source={StaticResource Loc}}" />
                 <MenuFlyoutItem
                     Click="OnRenameClick"
                     KeyboardAcceleratorTextOverride="Shift+F6"
-                    Text="Переименовать…" />
+                    Text="{Binding [переименовать_a112f834], Source={StaticResource Loc}}" />
                 <MenuFlyoutItem
                     Click="OnNewFolderClick"
                     KeyboardAcceleratorTextOverride="F7"
-                    Text="Новый каталог…" />
+                    Text="{Binding [новый_каталог_a2070aa4], Source={StaticResource Loc}}" />
                 <MenuFlyoutItem
                     Click="OnDeleteClick"
                     KeyboardAcceleratorTextOverride="F8"
-                    Text="Удалить…" />
+                    Text="{Binding [удалить_e0e417df], Source={StaticResource Loc}}" />
                 <MenuFlyoutSeparator />
                 <MenuFlyoutItem
                     Click="OnPropertiesClick"
                     KeyboardAcceleratorTextOverride="Alt+Enter"
-                    Text="Свойства" />
+                    Text="{Binding [свойства_af02d94a], Source={StaticResource Loc}}" />
                 <MenuFlyoutSeparator />
                 <MenuFlyoutItem
                     Click="OnExitClick"
                     KeyboardAcceleratorTextOverride="F10"
-                    Text="Выход" />
+                    Text="{Binding [выход_aa134bc7], Source={StaticResource Loc}}" />
             </MenuBarItem>
 
-            <MenuBarItem Title="Правка">
+            <MenuBarItem Title="{Binding [правка_728e00ee], Source={StaticResource Loc}}">
                 <MenuFlyoutItem
                     Click="OnSelectAllClick"
                     KeyboardAcceleratorTextOverride="Ctrl+A"
-                    Text="Выделить всё" />
+                    Text="{Binding [выделить_всё_84ee06a4], Source={StaticResource Loc}}" />
                 <MenuFlyoutItem
                     Click="OnClearSelectionClick"
                     KeyboardAcceleratorTextOverride="Ctrl+Shift+A"
-                    Text="Снять выделение" />
+                    Text="{Binding [снять_выделение_d2458aee], Source={StaticResource Loc}}" />
                 <MenuFlyoutItem
                     Click="OnInvertSelectionClick"
                     KeyboardAcceleratorTextOverride="Ctrl+I"
-                    Text="Инвертировать выделение" />
+                    Text="{Binding [инвертировать_выделение_b115331d], Source={StaticResource Loc}}" />
                 <MenuFlyoutSeparator />
                 <MenuFlyoutItem
                     Click="OnCopyPathClick"
                     KeyboardAcceleratorTextOverride="Ctrl+Shift+C"
-                    Text="Копировать путь в буфер" />
+                    Text="{Binding [копировать_путь_в_буфер_5ead4ab7], Source={StaticResource Loc}}" />
                 <MenuFlyoutSeparator />
                 <MenuFlyoutItem
                     Click="OnPasteClick"
                     KeyboardAcceleratorTextOverride="Ctrl+V"
-                    Text="Вставить из буфера" />
+                    Text="{Binding [вставить_из_буфера_ab036342], Source={StaticResource Loc}}" />
             </MenuBarItem>
 
-            <MenuBarItem Title="Вид">
+            <MenuBarItem Title="{Binding [вид_edc904b9], Source={StaticResource Loc}}">
                 <MenuFlyoutItem
                     Click="OnRefreshClick"
                     KeyboardAcceleratorTextOverride="F2"
-                    Text="Обновить" />
+                    Text="{Binding [обновить_5cdc6e97], Source={StaticResource Loc}}" />
                 <ToggleMenuFlyoutItem
                     x:Name="HiddenMenuItem"
                     Click="OnHiddenToggleClick"
-                    Text="Показывать скрытые и системные" />
+                    Text="{Binding [показывать_скрытые_и_системные_c619b446], Source={StaticResource Loc}}" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutSubItem Text="Тема">
+                <MenuFlyoutSubItem Text="{Binding [тема_1e56d03c], Source={StaticResource Loc}}">
                     <RadioMenuFlyoutItem
                         x:Name="ThemeSystemItem"
                         Click="OnThemeSystemClick"
                         GroupName="AppTheme"
                         IsChecked="True"
-                        Text="Как в системе" />
+                        Text="{Binding [как_в_системе_4db8eed3], Source={StaticResource Loc}}" />
                     <RadioMenuFlyoutItem
                         x:Name="ThemeLightItem"
                         Click="OnThemeLightClick"
                         GroupName="AppTheme"
-                        Text="Светлая" />
+                        Text="{Binding [светлая_c29409bb], Source={StaticResource Loc}}" />
                     <RadioMenuFlyoutItem
                         x:Name="ThemeDarkItem"
                         Click="OnThemeDarkClick"
                         GroupName="AppTheme"
-                        Text="Тёмная" />
+                        Text="{Binding [тёмная_a43882ce], Source={StaticResource Loc}}" />
+                    <RadioMenuFlyoutItem
+                        x:Name="ThemeAmoledItem"
+                        Click="OnThemeAmoledClick"
+                        GroupName="AppTheme"
+                        Text="{Binding [amoled_чёрная_800878fe], Source={StaticResource Loc}}" />
+                    <RadioMenuFlyoutItem
+                        x:Name="ThemeNewYearItem"
+                        Click="OnThemeNewYearClick"
+                        GroupName="AppTheme"
+                        Text="{Binding [новогодняя_8bd8257a], Source={StaticResource Loc}}" />
                 </MenuFlyoutSubItem>
+                <MenuFlyoutSubItem
+                    x:Name="LanguageMenu"
+                    Text="{Binding [язык_a0ec1d4e], Source={StaticResource Loc}}" />
                 <ToggleMenuFlyoutItem
                     x:Name="TransparencyMenuItem"
                     Click="OnTransparencyToggleClick"
-                    Text="Эффекты прозрачности" />
+                    Text="{Binding [эффекты_прозрачности_209e7f43], Source={StaticResource Loc}}" />
                 <ToggleMenuFlyoutItem
                     x:Name="AnimationsMenuItem"
                     Click="OnAnimationsToggleClick"
-                    Text="Анимации" />
+                    Text="{Binding [анимации_4d1feec0], Source={StaticResource Loc}}" />
                 <ToggleMenuFlyoutItem
                     x:Name="NotificationsMenuItem"
                     Click="OnNotificationsToggleClick"
-                    Text="Уведомления о завершении" />
+                    Text="{Binding [уведомления_о_завершении_f475937f], Source={StaticResource Loc}}" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutSubItem Text="Сортировка">
-                    <MenuFlyoutItem Click="OnSortNameClick" Text="По имени" />
-                    <MenuFlyoutItem Click="OnSortSizeClick" Text="По размеру" />
-                    <MenuFlyoutItem Click="OnSortDateClick" Text="По дате" />
-                    <MenuFlyoutItem Click="OnSortAttrClick" Text="По атрибутам" />
+                <MenuFlyoutSubItem Text="{Binding [сортировка_631ce03a], Source={StaticResource Loc}}">
+                    <MenuFlyoutItem Click="OnSortNameClick" Text="{Binding [по_имени_bfd4e69e], Source={StaticResource Loc}}" />
+                    <MenuFlyoutItem Click="OnSortSizeClick" Text="{Binding [по_размеру_a640a537], Source={StaticResource Loc}}" />
+                    <MenuFlyoutItem Click="OnSortDateClick" Text="{Binding [по_дате_73cbced5], Source={StaticResource Loc}}" />
+                    <MenuFlyoutItem Click="OnSortAttrClick" Text="{Binding [по_атрибутам_b1de9b3c], Source={StaticResource Loc}}" />
                 </MenuFlyoutSubItem>
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Click="OnTogglePanelClick" KeyboardAcceleratorTextOverride="Tab" Text="Сменить активную панель" />
-                <MenuFlyoutItem Click="OnFocusAddressClick" KeyboardAcceleratorTextOverride="Ctrl+L" Text="Перейти к строке пути" />
+                <MenuFlyoutItem Click="OnTogglePanelClick" KeyboardAcceleratorTextOverride="Tab" Text="{Binding [сменить_активную_панель_f3eba1e6], Source={StaticResource Loc}}" />
+                <MenuFlyoutItem Click="OnFocusAddressClick" KeyboardAcceleratorTextOverride="Ctrl+L" Text="{Binding [перейти_к_строке_пути_37ec1bf1], Source={StaticResource Loc}}" />
             </MenuBarItem>
 
-            <MenuBarItem Title="Переход">
+            <MenuBarItem Title="{Binding [переход_84e52dbf], Source={StaticResource Loc}}">
                 <MenuFlyoutItem
                     Click="OnUpClick"
                     KeyboardAcceleratorTextOverride="Backspace"
-                    Text="Вверх" />
+                    Text="{Binding [вверх_4d97aaaf], Source={StaticResource Loc}}" />
                 <MenuFlyoutItem
                     Click="OnBackClick"
                     KeyboardAcceleratorTextOverride="Alt+←"
-                    Text="Назад" />
+                    Text="{Binding [назад_b1e3ce09], Source={StaticResource Loc}}" />
                 <MenuFlyoutItem
                     Click="OnForwardClick"
                     KeyboardAcceleratorTextOverride="Alt+→"
-                    Text="Вперёд" />
+                    Text="{Binding [вперёд_b024fd06], Source={StaticResource Loc}}" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Click="OnFavoritesClick" KeyboardAcceleratorTextOverride="Ctrl+D" Text="Избранное…" />
+                <MenuFlyoutItem Click="OnFavoritesClick" KeyboardAcceleratorTextOverride="Ctrl+D" Text="{Binding [избранное_8bdf1366], Source={StaticResource Loc}}" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Click="OnDesktopClick" Text="Рабочий стол" />
-                <MenuFlyoutItem Click="OnDocumentsClick" Text="Документы" />
-                <MenuFlyoutItem Click="OnDownloadsClick" Text="Загрузки" />
-                <MenuFlyoutItem Click="OnHomeClick" Text="Домашний каталог" />
+                <MenuFlyoutItem Click="OnDesktopClick" Text="{Binding [рабочий_стол_31f48ea4], Source={StaticResource Loc}}" />
+                <MenuFlyoutItem Click="OnDocumentsClick" Text="{Binding [документы_1f2215e5], Source={StaticResource Loc}}" />
+                <MenuFlyoutItem Click="OnDownloadsClick" Text="{Binding [загрузки_96c20461], Source={StaticResource Loc}}" />
+                <MenuFlyoutItem Click="OnHomeClick" Text="{Binding [домашний_каталог_c68243a5], Source={StaticResource Loc}}" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Click="OnSelectLeftDriveClick" KeyboardAcceleratorTextOverride="Alt+F1" Text="Диск левой панели…" />
-                <MenuFlyoutItem Click="OnSelectRightDriveClick" KeyboardAcceleratorTextOverride="Alt+F2" Text="Диск правой панели…" />
+                <MenuFlyoutItem Click="OnSelectLeftDriveClick" KeyboardAcceleratorTextOverride="Alt+F1" Text="{Binding [диск_левой_панели_a5291c25], Source={StaticResource Loc}}" />
+                <MenuFlyoutItem Click="OnSelectRightDriveClick" KeyboardAcceleratorTextOverride="Alt+F2" Text="{Binding [диск_правой_панели_cf61edde], Source={StaticResource Loc}}" />
             </MenuBarItem>
 
-            <MenuBarItem x:Name="CommandsMenu" Title="Команды">
-                <MenuFlyoutItem Click="OnSearchClick" KeyboardAcceleratorTextOverride="Ctrl+F" Text="Поиск файлов…" />
-                <MenuFlyoutItem Click="OnBackgroundOpsClick" Text="Фоновые операции…" />
+            <MenuBarItem x:Name="CommandsMenu" Title="{Binding [команды_6f952be5], Source={StaticResource Loc}}">
+                <MenuFlyoutItem Click="OnSearchClick" KeyboardAcceleratorTextOverride="Ctrl+F" Text="{Binding [поиск_файлов_e0ba5dd5], Source={StaticResource Loc}}" />
+                <MenuFlyoutItem Click="OnBackgroundOpsClick" Text="{Binding [фоновые_операции_31c9fd38], Source={StaticResource Loc}}" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Click="OnSmbConnectClick" Text="Подключить сетевую папку (SMB)…" />
-                <MenuFlyoutItem Click="OnFtpClientClick" Text="FTP-клиент…" />
+                <MenuFlyoutItem Click="OnSmbConnectClick" Text="{Binding [подключить_сетевую_папку_smb_1e2388e4], Source={StaticResource Loc}}" />
+                <MenuFlyoutItem Click="OnFtpClientClick" Text="{Binding [ftp_клиент_0d8e1803], Source={StaticResource Loc}}" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Click="OnExplorerClick" Text="Показать в проводнике" />
-                <MenuFlyoutItem Click="OnConsoleClick" Text="Открыть командную строку здесь" />
+                <MenuFlyoutItem Click="OnExplorerClick" Text="{Binding [показать_в_проводнике_263dc2ea], Source={StaticResource Loc}}" />
+                <MenuFlyoutItem Click="OnConsoleClick" Text="{Binding [открыть_командную_строку_здесь_ef6041d8], Source={StaticResource Loc}}" />
                 <MenuFlyoutSeparator />
-                <MenuFlyoutItem Click="OnCopyPathClick" Text="Копировать путь выделенного" />
-                <MenuFlyoutItem Click="OnSelectLeftDriveClick" Text="Выбрать диск левой панели" />
-                <MenuFlyoutItem Click="OnSelectRightDriveClick" Text="Выбрать диск правой панели" />
+                <MenuFlyoutItem Click="OnCopyPathClick" Text="{Binding [копировать_путь_выделенного_61301979], Source={StaticResource Loc}}" />
+                <MenuFlyoutItem Click="OnSelectLeftDriveClick" Text="{Binding [выбрать_диск_левой_панели_cb9b58c1], Source={StaticResource Loc}}" />
+                <MenuFlyoutItem Click="OnSelectRightDriveClick" Text="{Binding [выбрать_диск_правой_панели_7968f4cc], Source={StaticResource Loc}}" />
             </MenuBarItem>
 
-            <MenuBarItem Title="Справка">
-                <MenuFlyoutItem Click="OnHotkeysClick" KeyboardAcceleratorTextOverride="F1" Text="Горячие клавиши" />
-                <MenuFlyoutItem Click="OnAboutClick" Text="О программе" />
+            <MenuBarItem Title="{Binding [справка_c6d5fadb], Source={StaticResource Loc}}">
+                <MenuFlyoutItem Click="OnHotkeysClick" KeyboardAcceleratorTextOverride="F1" Text="{Binding [горячие_клавиши_a5214682], Source={StaticResource Loc}}" />
+                <MenuFlyoutItem Click="OnAboutClick" Text="{Binding [о_программе_d4365936], Source={StaticResource Loc}}" />
             </MenuBarItem>
         </MenuBar>
 
@@ -199,49 +212,49 @@
             <StackPanel Orientation="Horizontal" Spacing="2">
                 <Button
                     x:Name="CopyButton"
-                    AutomationProperties.Name="Копировать (F5)"
+                    AutomationProperties.Name="{Binding [копировать_f5_f493ea84], Source={StaticResource Loc}}"
                     Padding="8,4,8,4"
                     Click="OnCopyClick"
-                    ToolTipService.ToolTip="Копировать в другую панель (F5)">
+                    ToolTipService.ToolTip="{Binding [копировать_в_другую_панель_f5_21ffbe6f], Source={StaticResource Loc}}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE8C8;" />
-                        <TextBlock Text="Копировать" />
+                        <TextBlock Text="{Binding [копировать_2a327158], Source={StaticResource Loc}}" />
                     </StackPanel>
                 </Button>
 
                 <Button
                     x:Name="MoveButton"
-                    AutomationProperties.Name="Переместить (F6)"
+                    AutomationProperties.Name="{Binding [переместить_f6_b653fd6f], Source={StaticResource Loc}}"
                     Padding="8,4,8,4"
                     Click="OnMoveClick"
-                    ToolTipService.ToolTip="Переместить в другую панель (F6)">
+                    ToolTipService.ToolTip="{Binding [переместить_в_другую_панель_f6_febbb2e4], Source={StaticResource Loc}}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE8DE;" />
-                        <TextBlock Text="Переместить" />
+                        <TextBlock Text="{Binding [переместить_4e7ad3c8], Source={StaticResource Loc}}" />
                     </StackPanel>
                 </Button>
 
                 <Button
                     x:Name="NewFolderButton"
-                    AutomationProperties.Name="Новый каталог (F7)"
+                    AutomationProperties.Name="{Binding [новый_каталог_f7_cbfcb6f8], Source={StaticResource Loc}}"
                     Padding="8,4,8,4"
                     Click="OnNewFolderClick"
-                    ToolTipService.ToolTip="Создать каталог (F7)">
+                    ToolTipService.ToolTip="{Binding [создать_каталог_f7_7b53cc4b], Source={StaticResource Loc}}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE8F4;" />
-                        <TextBlock Text="Каталог" />
+                        <TextBlock Text="{Binding [каталог_50b8f575], Source={StaticResource Loc}}" />
                     </StackPanel>
                 </Button>
 
                 <Button
                     x:Name="DeleteButton"
-                    AutomationProperties.Name="Удалить (F8)"
+                    AutomationProperties.Name="{Binding [удалить_f8_b95cec64], Source={StaticResource Loc}}"
                     Padding="8,4,8,4"
                     Click="OnDeleteClick"
-                    ToolTipService.ToolTip="Удалить (F8)">
+                    ToolTipService.ToolTip="{Binding [удалить_f8_b95cec64], Source={StaticResource Loc}}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE74D;" />
-                        <TextBlock Text="Удалить" />
+                        <TextBlock Text="{Binding [удалить_77559023], Source={StaticResource Loc}}" />
                     </StackPanel>
                 </Button>
 
@@ -252,25 +265,25 @@
 
                 <Button
                     x:Name="RefreshButton"
-                    AutomationProperties.Name="Обновить (F2)"
+                    AutomationProperties.Name="{Binding [обновить_f2_e44f1a6e], Source={StaticResource Loc}}"
                     Padding="8,4,8,4"
                     Click="OnRefreshClick"
-                    ToolTipService.ToolTip="Обновить (F2)">
+                    ToolTipService.ToolTip="{Binding [обновить_f2_e44f1a6e], Source={StaticResource Loc}}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE72C;" />
-                        <TextBlock Text="Обновить" />
+                        <TextBlock Text="{Binding [обновить_5cdc6e97], Source={StaticResource Loc}}" />
                     </StackPanel>
                 </Button>
 
                 <Button
                     x:Name="SearchButton"
-                    AutomationProperties.Name="Поиск файлов (Ctrl+F)"
+                    AutomationProperties.Name="{Binding [поиск_файлов_ctrl_f_bd9de424], Source={StaticResource Loc}}"
                     Padding="8,4,8,4"
                     Click="OnSearchClick"
-                    ToolTipService.ToolTip="Поиск файлов (Ctrl+F)">
+                    ToolTipService.ToolTip="{Binding [поиск_файлов_ctrl_f_bd9de424], Source={StaticResource Loc}}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE721;" />
-                        <TextBlock Text="Поиск" />
+                        <TextBlock Text="{Binding [поиск_09bd2573], Source={StaticResource Loc}}" />
                     </StackPanel>
                 </Button>
 
@@ -281,25 +294,25 @@
 
                 <ToggleButton
                     x:Name="HiddenToggle"
-                    AutomationProperties.Name="Показывать скрытые файлы"
+                    AutomationProperties.Name="{Binding [показывать_скрытые_файлы_f1a4a1f5], Source={StaticResource Loc}}"
                     Padding="8,4,8,4"
                     Click="OnHiddenToggleClick"
-                    ToolTipService.ToolTip="Показывать скрытые и системные файлы (Ctrl+H)">
+                    ToolTipService.ToolTip="{Binding [показывать_скрытые_и_системные_файлы_ctrl_h_cc36cd78], Source={StaticResource Loc}}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE7B3;" />
-                        <TextBlock Text="Скрытые" />
+                        <TextBlock Text="{Binding [скрытые_0c5f961b], Source={StaticResource Loc}}" />
                     </StackPanel>
                 </ToggleButton>
 
                 <Button
                     x:Name="PropertiesButton"
-                    AutomationProperties.Name="Свойства (Alt+Enter)"
+                    AutomationProperties.Name="{Binding [свойства_alt_enter_6b9f8bb3], Source={StaticResource Loc}}"
                     Padding="8,4,8,4"
                     Click="OnPropertiesClick"
-                    ToolTipService.ToolTip="Свойства (Alt+Enter)">
+                    ToolTipService.ToolTip="{Binding [свойства_alt_enter_6b9f8bb3], Source={StaticResource Loc}}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE713;" />
-                        <TextBlock Text="Свойства" />
+                        <TextBlock Text="{Binding [свойства_af02d94a], Source={StaticResource Loc}}" />
                     </StackPanel>
                 </Button>
 
@@ -310,12 +323,12 @@
 
                 <Button
                     x:Name="FavoritesButton"
-                    AutomationProperties.Name="Избранные каталоги (Ctrl+D)"
+                    AutomationProperties.Name="{Binding [избранные_каталоги_ctrl_d_ca63b6de], Source={StaticResource Loc}}"
                     Padding="8,4,8,4"
-                    ToolTipService.ToolTip="Избранные каталоги (Ctrl+D)">
+                    ToolTipService.ToolTip="{Binding [избранные_каталоги_ctrl_d_ca63b6de], Source={StaticResource Loc}}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE734;" />
-                        <TextBlock Text="Избранное" />
+                        <TextBlock Text="{Binding [избранное_e15ff6e4], Source={StaticResource Loc}}" />
                     </StackPanel>
                 </Button>
 
@@ -326,18 +339,18 @@
 
                 <Button
                     x:Name="NetworkButton"
-                    AutomationProperties.Name="Сеть: SMB и FTP"
+                    AutomationProperties.Name="{Binding [сеть_smb_и_ftp_1e987791], Source={StaticResource Loc}}"
                     Padding="8,4,8,4"
-                    ToolTipService.ToolTip="Подключение к сетевым папкам (SMB) и FTP-серверам">
+                    ToolTipService.ToolTip="{Binding [подключение_к_сетевым_папкам_smb_и_ftp_серверам_347b2962], Source={StaticResource Loc}}">
                     <Button.Flyout>
                         <MenuFlyout>
-                            <MenuFlyoutItem Click="OnSmbConnectClick" Text="Подключить сетевую папку (SMB)…" />
-                            <MenuFlyoutItem Click="OnFtpClientClick" Text="FTP-клиент…" />
+                            <MenuFlyoutItem Click="OnSmbConnectClick" Text="{Binding [подключить_сетевую_папку_smb_1e2388e4], Source={StaticResource Loc}}" />
+                            <MenuFlyoutItem Click="OnFtpClientClick" Text="{Binding [ftp_клиент_0d8e1803], Source={StaticResource Loc}}" />
                         </MenuFlyout>
                     </Button.Flyout>
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE774;" />
-                        <TextBlock Text="Сеть" />
+                        <TextBlock Text="{Binding [сеть_a64d4575], Source={StaticResource Loc}}" />
                     </StackPanel>
                 </Button>
             </StackPanel>
@@ -380,24 +393,33 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock
                     x:Name="StatusText"
                     FontSize="12"
-                    Text="Готово"
+                    Text="{Binding [готово_b4420304], Source={StaticResource Loc}}"
                     TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    x:Name="HolidayBadge"
+                    Grid.Column="1"
+                    FontSize="12"
+                    FontWeight="SemiBold"
+                    Foreground="#FFFF5A5F"
+                    Text="{Binding [с_новым_годом_b2392514], Source={StaticResource Loc}}"
+                    Visibility="Collapsed" />
                 <Button
                     x:Name="BackgroundButton"
-                    Grid.Column="1"
+                    Grid.Column="2"
                     Padding="8,2,8,2"
                     Click="OnBackgroundButtonClick"
-                    Content="Фоновые операции"
+                    Content="{Binding [фоновые_операции_b2af10ce], Source={StaticResource Loc}}"
                     FontSize="12"
-                    ToolTipService.ToolTip="Открыть окно фоновых операций"
+                    ToolTipService.ToolTip="{Binding [открыть_окно_фоновых_операций_d89b0d9b], Source={StaticResource Loc}}"
                     Visibility="Collapsed" />
                 <TextBlock
                     x:Name="DiskText"
-                    Grid.Column="2"
+                    Grid.Column="3"
                     FontSize="12"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </Grid>
@@ -423,16 +445,16 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Button Grid.Column="0" Tag="F1" Click="OnFunctionBarClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,2,4,2" Height="28" Content="F1 Справка" FontSize="11" />
-                <Button Grid.Column="1" Tag="F2" Click="OnFunctionBarClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,2,4,2" Height="28" Content="F2 Обновить" FontSize="11" />
-                <Button Grid.Column="2" Tag="F3" Click="OnFunctionBarClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,2,4,2" Height="28" Content="F3 Просмотр" FontSize="11" />
-                <Button Grid.Column="3" Tag="F4" Click="OnFunctionBarClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,2,4,2" Height="28" Content="F4 Правка" FontSize="11" />
-                <Button Grid.Column="4" Tag="F5" Click="OnFunctionBarClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,2,4,2" Height="28" Content="F5 Копир." FontSize="11" />
-                <Button Grid.Column="5" Tag="F6" Click="OnFunctionBarClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,2,4,2" Height="28" Content="F6 Переместить" FontSize="11" />
-                <Button Grid.Column="6" Tag="F7" Click="OnFunctionBarClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,2,4,2" Height="28" Content="F7 Каталог" FontSize="11" />
-                <Button Grid.Column="7" Tag="F8" Click="OnFunctionBarClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,2,4,2" Height="28" Content="F8 Удалить" FontSize="11" />
-                <Button Grid.Column="8" Tag="F9" Click="OnFunctionBarClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,2,4,2" Height="28" Content="F9 Меню" FontSize="11" />
-                <Button Grid.Column="9" Tag="F10" Click="OnFunctionBarClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,2,4,2" Height="28" Content="F10 Выход" FontSize="11" />
+                <Button Grid.Column="0" Tag="F1" Click="OnFunctionBarClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,2,4,2" Height="28" Content="{Binding [f1_справка_7596d2f0], Source={StaticResource Loc}}" FontSize="11" />
+                <Button Grid.Column="1" Tag="F2" Click="OnFunctionBarClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,2,4,2" Height="28" Content="{Binding [f2_обновить_7dfe3315], Source={StaticResource Loc}}" FontSize="11" />
+                <Button Grid.Column="2" Tag="F3" Click="OnFunctionBarClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,2,4,2" Height="28" Content="{Binding [f3_просмотр_0f742c94], Source={StaticResource Loc}}" FontSize="11" />
+                <Button Grid.Column="3" Tag="F4" Click="OnFunctionBarClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,2,4,2" Height="28" Content="{Binding [f4_правка_c64867fe], Source={StaticResource Loc}}" FontSize="11" />
+                <Button Grid.Column="4" Tag="F5" Click="OnFunctionBarClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,2,4,2" Height="28" Content="{Binding [f5_копир_f6a48d0d], Source={StaticResource Loc}}" FontSize="11" />
+                <Button Grid.Column="5" Tag="F6" Click="OnFunctionBarClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,2,4,2" Height="28" Content="{Binding [f6_переместить_aab46742], Source={StaticResource Loc}}" FontSize="11" />
+                <Button Grid.Column="6" Tag="F7" Click="OnFunctionBarClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,2,4,2" Height="28" Content="{Binding [f7_каталог_d182c148], Source={StaticResource Loc}}" FontSize="11" />
+                <Button Grid.Column="7" Tag="F8" Click="OnFunctionBarClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,2,4,2" Height="28" Content="{Binding [f8_удалить_508f1c0f], Source={StaticResource Loc}}" FontSize="11" />
+                <Button Grid.Column="8" Tag="F9" Click="OnFunctionBarClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,2,4,2" Height="28" Content="{Binding [f9_меню_25376e2c], Source={StaticResource Loc}}" FontSize="11" />
+                <Button Grid.Column="9" Tag="F10" Click="OnFunctionBarClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="4,2,4,2" Height="28" Content="{Binding [f10_выход_eac3962c], Source={StaticResource Loc}}" FontSize="11" />
             </Grid>
         </Border>
 
@@ -454,12 +476,12 @@
                 BorderThickness="1"
                 CornerRadius="8">
                 <StackPanel Spacing="12">
-                    <TextBlock x:Name="OpTitle" FontSize="18" FontWeight="SemiBold" Text="Операция" />
+                    <TextBlock x:Name="OpTitle" FontSize="18" FontWeight="SemiBold" Text="{Binding [операция_6beff924], Source={StaticResource Loc}}" />
                     <TextBlock
                         x:Name="OpCurrent"
                         FontSize="12"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Text="Подготовка…"
+                        Text="{Binding [подготовка_fc559a6b], Source={StaticResource Loc}}"
                         TextTrimming="CharacterEllipsis" />
                     <ProgressBar x:Name="OpProgress" Maximum="100" />
                     <TextBlock x:Name="OpDetails" FontSize="12" />
@@ -470,7 +492,7 @@
                     <TextBlock
                         FontSize="11"
                         Opacity="0.65"
-                        Text="Компьютер не будет уснуть, пока идёт операция" />
+                        Text="{Binding [компьютер_не_будет_уснуть_пока_идёт_операция_56b3b837], Source={StaticResource Loc}}" />
 
                     <Border
                         x:Name="ConflictPanel"
@@ -484,13 +506,13 @@
                                 FontSize="12"
                                 TextWrapping="Wrap" />
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Click="OnConflictReplaceClick" Content="Заменить" />
-                                <Button Click="OnConflictReplaceAllClick" Content="Заменить все" />
+                                <Button Click="OnConflictReplaceClick" Content="{Binding [заменить_05ad7ee6], Source={StaticResource Loc}}" />
+                                <Button Click="OnConflictReplaceAllClick" Content="{Binding [заменить_все_d20f6f12], Source={StaticResource Loc}}" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Click="OnConflictSkipClick" Content="Пропустить" />
-                                <Button Click="OnConflictSkipAllClick" Content="Пропустить все" />
-                                <Button Click="OnConflictCancelClick" Content="Отменить" />
+                                <Button Click="OnConflictSkipClick" Content="{Binding [пропустить_e1abfb01], Source={StaticResource Loc}}" />
+                                <Button Click="OnConflictSkipAllClick" Content="{Binding [пропустить_все_4177ab59], Source={StaticResource Loc}}" />
+                                <Button Click="OnConflictCancelClick" Content="{Binding [отменить_f0c3a97d], Source={StaticResource Loc}}" />
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -502,16 +524,16 @@
                         <Button
                             x:Name="OpPause"
                             Click="OnPauseOperationClick"
-                            Content="Пауза" />
+                            Content="{Binding [пауза_f01e5afc], Source={StaticResource Loc}}" />
                         <Button
                             x:Name="OpSendToBackground"
                             Click="OnSendToBackgroundClick"
-                            Content="В фон"
-                            ToolTipService.ToolTip="Продолжить операцию в фоновом режиме" />
+                            Content="{Binding [в_фон_58520a00], Source={StaticResource Loc}}"
+                            ToolTipService.ToolTip="{Binding [продолжить_операцию_в_фоновом_режиме_84328b64], Source={StaticResource Loc}}" />
                         <Button
                             x:Name="OpCancel"
                             Click="OnCancelOperationClick"
-                            Content="Отмена" />
+                            Content="{Binding [отмена_b0a26fcb], Source={StaticResource Loc}}" />
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -550,7 +572,7 @@
                     <TextBlock
                         x:Name="ToastTitle"
                         FontWeight="SemiBold"
-                        Text="Готово" />
+                        Text="{Binding [готово_b4420304], Source={StaticResource Loc}}" />
                     <TextBlock
                         x:Name="ToastText"
                         FontSize="12"
@@ -568,11 +590,11 @@
                         x:Name="ToastAction"
                         Padding="8,2,8,2"
                         Click="OnToastOpenClick"
-                        Content="Открыть" />
+                        Content="{Binding [открыть_2f1ff3ae], Source={StaticResource Loc}}" />
                     <Button
                         Padding="6,2,6,2"
                         Click="OnToastCloseClick"
-                        ToolTipService.ToolTip="Скрыть">
+                        ToolTipService.ToolTip="{Binding [скрыть_f03308d9], Source={StaticResource Loc}}">
                         <FontIcon FontSize="12" Glyph="&#xE711;" />
                     </Button>
                 </StackPanel>

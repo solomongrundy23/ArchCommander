@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using static ArchCommander.Services.Localization;
 
 namespace ArchCommander.Services;
 
@@ -37,7 +38,7 @@ public static class NetworkShares
     public static Result Connect(string uncPath, string? userName, string? password, bool persistent = false)
     {
         string path = NormalizeUnc(uncPath);
-        if (string.IsNullOrEmpty(path)) return new Result(false, "Укажите путь вида \\\\сервер\\ресурс");
+        if (string.IsNullOrEmpty(path)) return new Result(false, T("Укажите путь вида \\\\сервер\\ресурс"));
 
         var resource = new NETRESOURCE
         {
@@ -56,7 +57,7 @@ public static class NetworkShares
                 persistent ? CONNECT_UPDATE_PROFILE : CONNECT_TEMPORARY);
 
             return code == 0
-                ? new Result(true, $"Подключено: {path}")
+                ? new Result(true, F("Подключено: {0}", path))
                 : new Result(false, Describe(code));
         }
         catch (Exception ex)
@@ -68,12 +69,12 @@ public static class NetworkShares
     public static Result Disconnect(string uncPath)
     {
         string path = NormalizeUnc(uncPath);
-        if (string.IsNullOrEmpty(path)) return new Result(false, "Не указан путь");
+        if (string.IsNullOrEmpty(path)) return new Result(false, T("Не указан путь"));
 
         try
         {
             int code = WNetCancelConnection2(path, 0, true);
-            return code == 0 ? new Result(true, $"Отключено: {path}") : new Result(false, Describe(code));
+            return code == 0 ? new Result(true, F("Отключено: {0}", path)) : new Result(false, Describe(code));
         }
         catch (Exception ex)
         {
@@ -91,14 +92,14 @@ public static class NetworkShares
 
     private static string Describe(int code) => code switch
     {
-        5 => "Доступ запрещён (проверьте права и учётные данные).",
-        53 => "Сервер не найден (проверьте имя или доступность сети).",
-        67 => "Сетевой ресурс не найден (проверьте имя папки).",
-        86 => "Неверный пароль.",
-        1326 => "Неверное имя пользователя или пароль.",
-        1219 => "Для этого сервера уже используются другие учётные данные — отключитесь и подключитесь заново.",
-        1203 => "Нет доступного сетевого провайдера.",
-        1222 => "Сеть недоступна.",
-        _ => $"Не удалось подключиться (код {code})."
+        5 => T("Доступ запрещён (проверьте права и учётные данные)."),
+        53 => T("Сервер не найден (проверьте имя или доступность сети)."),
+        67 => T("Сетевой ресурс не найден (проверьте имя папки)."),
+        86 => T("Неверный пароль."),
+        1326 => T("Неверное имя пользователя или пароль."),
+        1219 => T("Для этого сервера уже используются другие учётные данные — отключитесь и подключитесь заново."),
+        1203 => T("Нет доступного сетевого провайдера."),
+        1222 => T("Сеть недоступна."),
+        _ => F("Не удалось подключиться (код {0}).", code)
     };
 }

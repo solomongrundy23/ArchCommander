@@ -46,22 +46,34 @@ public static class WindowChrome
         try
         {
             var titleBar = window.AppWindow.TitleBar;
+            ThemePalette palette = ThemeService.GetPalette(ThemeService.Mode, light);
+            bool custom = palette.IsCustom;
 
-            Color background = light
-                ? Color.FromArgb(0xFF, 0xF3, 0xF3, 0xF3)
-                : Color.FromArgb(0xFF, 0x20, 0x20, 0x20);
-            Color foreground = light
-                ? Color.FromArgb(0xFF, 0x1A, 0x1A, 0x1A)
-                : Color.FromArgb(0xFF, 0xF2, 0xF2, 0xF2);
-            Color inactiveForeground = light
-                ? Color.FromArgb(0xFF, 0x6A, 0x6A, 0x6A)
-                : Color.FromArgb(0xFF, 0xA0, 0xA0, 0xA0);
-            Color hover = light
-                ? Color.FromArgb(0x22, 0x00, 0x00, 0x00)
-                : Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF);
-            Color pressed = light
-                ? Color.FromArgb(0x33, 0x00, 0x00, 0x00)
-                : Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF);
+            Color background = custom
+                ? palette.Page
+                : light
+                    ? Color.FromArgb(0xFF, 0xF3, 0xF3, 0xF3)
+                    : Color.FromArgb(0xFF, 0x20, 0x20, 0x20);
+            Color foreground = custom
+                ? palette.TextPrimary
+                : light
+                    ? Color.FromArgb(0xFF, 0x1A, 0x1A, 0x1A)
+                    : Color.FromArgb(0xFF, 0xF2, 0xF2, 0xF2);
+            Color inactiveForeground = custom
+                ? palette.TextSecondary
+                : light
+                    ? Color.FromArgb(0xFF, 0x6A, 0x6A, 0x6A)
+                    : Color.FromArgb(0xFF, 0xA0, 0xA0, 0xA0);
+            Color hover = custom
+                ? Color.FromArgb(0x22, palette.TextPrimary.R, palette.TextPrimary.G, palette.TextPrimary.B)
+                : light
+                    ? Color.FromArgb(0x22, 0x00, 0x00, 0x00)
+                    : Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF);
+            Color pressed = custom
+                ? Color.FromArgb(0x33, palette.TextPrimary.R, palette.TextPrimary.G, palette.TextPrimary.B)
+                : light
+                    ? Color.FromArgb(0x33, 0x00, 0x00, 0x00)
+                    : Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF);
             Color transparent = Color.FromArgb(0x00, 0x00, 0x00, 0x00);
 
             titleBar.BackgroundColor = background;

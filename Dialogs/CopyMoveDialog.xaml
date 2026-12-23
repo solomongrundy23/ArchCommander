@@ -6,13 +6,13 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
-    Title="Копирование"
-    CloseButtonText="Отмена"
+    Title="{Binding [копирование_7156b702], Source={StaticResource Loc}}"
+    CloseButtonText="{Binding [отмена_b0a26fcb], Source={StaticResource Loc}}"
     DefaultButton="Primary"
     PrimaryButtonClick="OnPrimaryButtonClick"
-    PrimaryButtonText="Выполнить"
+    PrimaryButtonText="{Binding [выполнить_d92bf88b], Source={StaticResource Loc}}"
     SecondaryButtonClick="OnSecondaryButtonClick"
-    SecondaryButtonText="Фон">
+    SecondaryButtonText="{Binding [фон_b5d1057e], Source={StaticResource Loc}}">
 
     <StackPanel Width="460" Spacing="12">
         <Grid ColumnSpacing="8">
@@ -23,25 +23,25 @@
 
             <TextBox
                 x:Name="TargetBox"
-                Header="Каталог назначения"
+                Header="{Binding [каталог_назначения_d79bbbb4], Source={StaticResource Loc}}"
                 FontFamily="Consolas" />
 
             <Button
                 Grid.Column="1"
                 VerticalAlignment="Bottom"
                 Click="OnBrowseClick"
-                Content="Обзор…" />
+                Content="{Binding [обзор_c252912f], Source={StaticResource Loc}}" />
         </Grid>
 
         <ComboBox
             x:Name="PolicyCombo"
             HorizontalAlignment="Stretch"
-            Header="При совпадении имён"
+            Header="{Binding [при_совпадении_имён_7289b66e], Source={StaticResource Loc}}"
             SelectedIndex="0">
-            <ComboBoxItem Content="Спрашивать" />
-            <ComboBoxItem Content="Перезаписывать" />
-            <ComboBoxItem Content="Пропускать" />
-            <ComboBoxItem Content="Переименовать копию" />
+            <ComboBoxItem Content="{Binding [спрашивать_b3f0034d], Source={StaticResource Loc}}" />
+            <ComboBoxItem Content="{Binding [перезаписывать_b6fc8322], Source={StaticResource Loc}}" />
+            <ComboBoxItem Content="{Binding [пропускать_9586f6e1], Source={StaticResource Loc}}" />
+            <ComboBoxItem Content="{Binding [переименовать_копию_729fda15], Source={StaticResource Loc}}" />
         </ComboBox>
 
         <TextBlock

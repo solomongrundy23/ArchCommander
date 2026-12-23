@@ -13,6 +13,7 @@ using Windows.System;
 using Windows.Foundation;
 using Windows.UI;
 using Windows.UI.Core;
+using static ArchCommander.Services.Localization;
 
 namespace ArchCommander.Controls;
 
@@ -190,7 +191,7 @@ public sealed partial class FilePanel : UserControl
         var cts = new CancellationTokenSource();
         _navigationCts = cts;
 
-        ShowLoading("Чтение архива…");
+        ShowLoading(T("Чтение архива…"));
 
         List<FileEntry> entries;
         try
@@ -229,7 +230,7 @@ public sealed partial class FilePanel : UserControl
         catch (Exception ex)
         {
             HideLoading();
-            NavigationFailed?.Invoke(this, $"Не удалось открыть архив:\n{ex.Message}");
+            NavigationFailed?.Invoke(this, F("Не удалось открыть архив:\n{0}", ex.Message));
             return false;
         }
 
@@ -362,7 +363,7 @@ public sealed partial class FilePanel : UserControl
         _navigationCts = cts;
 
         List<FileEntry> entries;
-        ShowLoading("Открытие каталога…");
+        ShowLoading(T("Открытие каталога…"));
 
         try
         {
@@ -399,7 +400,7 @@ public sealed partial class FilePanel : UserControl
         catch (Exception ex)
         {
             HideLoading();
-            NavigationFailed?.Invoke(this, $"Не удалось открыть каталог:\n{ex.Message}");
+            NavigationFailed?.Invoke(this, F("Не удалось открыть каталог:\n{0}", ex.Message));
             return false;
         }
 
@@ -636,10 +637,10 @@ public sealed partial class FilePanel : UserControl
 
     private void UpdateHeaders()
     {
-        NameHeader.Content = HeaderText("Имя", SortColumn.Name);
-        SizeHeader.Content = HeaderText("Размер", SortColumn.Size);
-        DateHeader.Content = HeaderText("Изменён", SortColumn.Modified);
-        AttrHeader.Content = HeaderText("Атр.", SortColumn.Attributes);
+        NameHeader.Content = HeaderText(T("Имя"), SortColumn.Name);
+        SizeHeader.Content = HeaderText(T("Размер"), SortColumn.Size);
+        DateHeader.Content = HeaderText(T("Изменён"), SortColumn.Modified);
+        AttrHeader.Content = HeaderText(T("Атр."), SortColumn.Attributes);
     }
 
     private string HeaderText(string title, SortColumn column)
@@ -699,12 +700,12 @@ public sealed partial class FilePanel : UserControl
                       Formatting.FormatCount(files, "файл", "файла", "файлов");
         if (selected.Count > 0)
         {
-            text += $" · выделено {selected.Count} ({Formatting.FormatSize(selectedSize)})";
+            text += F(" · выделено {0} ({1})", selected.Count, Formatting.FormatSize(selectedSize));
         }
 
         if (IsArchiveMode)
         {
-            text += " · архив, только чтение";
+            text += T(" · архив, только чтение");
         }
 
         PanelStatus.Text = text;
@@ -902,6 +903,14 @@ public sealed partial class FilePanel : UserControl
         foreach (var entry in _entries) entry.RefreshVisuals();
     }
 
+    /// <summary>Обновляет строки панели при смене языка интерфейса.</summary>
+    public void RefreshLocalizedTexts()
+    {
+        UpdateHeaders();
+        UpdatePanelStatus();
+        _ = RefreshAsync();
+    }
+
     public void SetActive(bool active)
     {
         _active = active;
@@ -915,18 +924,25 @@ public sealed partial class FilePanel : UserControl
     /// «эффекты прозрачности».
     /// </summary>
     public void ApplySurface(bool transparent, bool light)
-    {        Color panel = transparent
-            ? light ? Color.FromArgb(0xB4, 0xFB, 0xFB, 0xFB) : Color.FromArgb(0xB4, 0x1E, 0x1E, 0x1E)
-            : light ? Color.FromArgb(0xFF, 0xF9, 0xF9, 0xF9) : Color.FromArgb(0xFF, 0x1F, 0x1F, 0x1F);
+    {
+        ThemePalette palette = ThemeService.GetPalette(ThemeService.Mode, light);
+        bool useTransparency = transparent && !palette.IsCustom;
 
-        Color bar = transparent
+        Color panel = useTransparency
+            ? light ? Color.FromArgb(0xB4, 0xFB, 0xFB, 0xFB) : Color.FromArgb(0xB4, 0x1E, 0x1E, 0x1E)
+            : palette.Panel;
+
+        Color bar = useTransparency
             ? light ? Color.FromArgb(0x99, 0xF3, 0xF3, 0xF3) : Color.FromArgb(0x99, 0x2B, 0x2B, 0x2B)
-            : light ? Color.FromArgb(0xFF, 0xF3, 0xF3, 0xF3) : Color.FromArgb(0xFF, 0x2B, 0x2B, 0x2B);
+            : palette.Bar;
 
         PanelBorder.Background = new SolidColorBrush(panel);
         NavBorder.Background = new SolidColorBrush(bar);
         HeaderBorder.Background = new SolidColorBrush(bar);
         PanelStatusBar.Background = new SolidColorBrush(bar);
+
+        _accentBrush = new SolidColorBrush(palette.Accent);
+        PanelBorder.BorderBrush = _active ? _accentBrush : _transparentBrush;
     }
 
     // -------------------------------------------------------------- события UI
@@ -1306,7 +1322,7 @@ public sealed partial class FilePanel : UserControl
             if (!ok)
             {
                 PathBox.Text = CurrentPath;
-                NavigationFailed?.Invoke(this, $"Каталог не найден:\n{text}");
+                NavigationFailed?.Invoke(this, F("Каталог не найден:\n{0}", text));
             }
             else
             {
@@ -1348,11 +1364,15 @@ public sealed partial class FilePanel : UserControl
         if (drive.IsPortable)
         {
             bool opened = PortableDevices.Open(drive.ShellPath);
+            string deviceName = drive.Display
+                .Replace(" — портативное устройство", string.Empty)
+                .Replace(T(" — портативное устройство"), string.Empty);
+
             Notice?.Invoke(this,
-                $"«{drive.Display.Replace(" — портативное устройство", string.Empty)}» — портативное устройство (MTP).\n\n" +
-                "Windows не даёт к таким устройствам доступ как к обычному диску, поэтому оно открыто в Проводнике. " +
-                "Скопируйте нужные файлы в локальную папку — здесь они сразу станут доступны для работы.\n\n" +
-                (opened ? string.Empty : "Не удалось открыть устройство автоматически."));
+                F("«{0}» — портативное устройство (MTP).\n\n", deviceName) +
+                T("Windows не даёт к таким устройствам доступ как к обычному диску, поэтому оно открыто в Проводнике. ") +
+                T("Скопируйте нужные файлы в локальную папку — здесь они сразу станут доступны для работы.\n\n") +
+                (opened ? string.Empty : T("Не удалось открыть устройство автоматически.")));
 
             _suppressEvents = true;
             string? root = Path.GetPathRoot(CurrentPath);
@@ -1431,7 +1451,7 @@ public sealed partial class FilePanel : UserControl
             if (e.DataView.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.StorageItems))
             {
                 e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy;
-                e.DragUIOverride.Caption = "Копировать сюда";
+                e.DragUIOverride.Caption = T("Копировать сюда");
                 e.DragUIOverride.IsCaptionVisible = true;
             }
         };

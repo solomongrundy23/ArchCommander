@@ -3,6 +3,7 @@ using ArchCommander.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.Storage.Pickers;
+using static ArchCommander.Services.Localization;
 
 namespace ArchCommander.Dialogs;
 
@@ -30,7 +31,7 @@ public sealed partial class CopyMoveDialog : ContentDialog
     {
         Title = title;
         TargetBox.Text = target;
-        InfoText.Text = $"Объектов к обработке: {itemCount}";
+        InfoText.Text = F("Объектов к обработке: {0}", itemCount);
     }
 
     private async void OnBrowseClick(object sender, RoutedEventArgs e)
@@ -57,7 +58,7 @@ public sealed partial class CopyMoveDialog : ContentDialog
         }
         catch (Exception ex)
         {
-            InfoText.Text = $"Не удалось выбрать каталог: {ex.Message}";
+            InfoText.Text = F("Не удалось выбрать каталог: {0}", ex.Message);
         }
     }
 
@@ -79,7 +80,7 @@ public sealed partial class CopyMoveDialog : ContentDialog
 
         if (string.IsNullOrWhiteSpace(target))
         {
-            InfoText.Text = "Укажите каталог назначения.";
+            InfoText.Text = T("Укажите каталог назначения.");
             return false;
         }
 
@@ -96,7 +97,7 @@ public sealed partial class CopyMoveDialog : ContentDialog
         }
         catch (Exception ex)
         {
-            InfoText.Text = $"Не удалось использовать каталог:\n{ex.Message}";
+            InfoText.Text = F("Не удалось использовать каталог:\n{0}", ex.Message);
             return false;
         }
     }

@@ -1,25 +1,34 @@
 using System.Globalization;
+using static ArchCommander.Services.Localization;
 
 namespace ArchCommander.Models;
 
 public static class Formatting
 {
-    private static readonly string[] Units = { "Б", "КБ", "МБ", "ГБ", "ТБ", "ПБ" };
+    private static string Unit(int index) => index switch
+    {
+        0 => T("Б"),
+        1 => T("КБ"),
+        2 => T("МБ"),
+        3 => T("ГБ"),
+        4 => T("ТБ"),
+        _ => T("ПБ")
+    };
 
     public static string FormatSize(long bytes)
     {
-        if (bytes < 0) return "—";
-        if (bytes < 1024) return $"{bytes} Б";
+        if (bytes < 0) return "-";
+        if (bytes < 1024) return $"{bytes} {Unit(0)}";
 
         double value = bytes;
         int unit = 0;
-        while (value >= 1024 && unit < Units.Length - 1)
+        while (value >= 1024 && unit < 5)
         {
             value /= 1024;
             unit++;
         }
 
-        return value.ToString("0.#", CultureInfo.CurrentCulture) + " " + Units[unit];
+        return value.ToString("0.#", CultureInfo.CurrentCulture) + " " + Unit(unit);
     }
 
     public static string FormatAttributes(FileAttributes attributes, bool isDirectory)
@@ -37,10 +46,20 @@ public static class Formatting
 
     public static string FormatCount(int count, string one, string few, string many)
     {
+        string formOne = T(one);
+        string formMany = T(many);
+
+        // В русском — три формы (1 / 2–4 / 5+), в остальных языках — одна/множественная.
+        if (CurrentLanguage != "ru")
+        {
+            return $"{count} {(count == 1 ? formOne : formMany)}";
+        }
+
+        string formFew = T(few);
         int mod10 = count % 10;
         int mod100 = count % 100;
-        if (mod10 == 1 && mod100 != 11) return $"{count} {one}";
-        if (mod10 is >= 2 and <= 4 && mod100 is < 12 or > 14) return $"{count} {few}";
-        return $"{count} {many}";
+        if (mod10 == 1 && mod100 != 11) return $"{count} {formOne}";
+        if (mod10 is >= 2 and <= 4 && mod100 is < 12 or > 14) return $"{count} {formFew}";
+        return $"{count} {formMany}";
     }
 }

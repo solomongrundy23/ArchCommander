@@ -2,6 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using ArchCommander.Models;
+using static ArchCommander.Services.Localization;
 
 namespace ArchCommander.Services;
 
@@ -87,7 +88,7 @@ public static partial class FileSystemService
 
         for (int i = 1; i < 10_000; i++)
         {
-            string suffix = i == 1 ? " — копия" : $" — копия ({i})";
+            string suffix = i == 1 ? T(" — копия") : F(" — копия ({0})", i);
             string candidate = Path.Combine(dir, name + suffix + ext);
             if (!File.Exists(candidate) && !Directory.Exists(candidate)) return candidate;
         }
@@ -233,7 +234,7 @@ public static partial class FileSystemService
                 string root = drive.RootDirectory.FullName;
                 if (!drive.IsReady)
                 {
-                    list.Add(new DriveItem(root, $"{drive.Name} (не готов)"));
+                    list.Add(new DriveItem(root, F("{0} (не готов)", drive.Name)));
                     continue;
                 }
 
@@ -251,7 +252,7 @@ public static partial class FileSystemService
         {
             list.Add(new DriveItem(
                 device.ShellPath,
-                $"{device.Name} — портативное устройство",
+                F("{0} — портативное устройство", device.Name),
                 IsPortable: true,
                 ShellPath: device.ShellPath));
         }
@@ -267,7 +268,7 @@ public static partial class FileSystemService
             if (string.IsNullOrEmpty(root)) return string.Empty;
             var drive = new DriveInfo(root);
             if (!drive.IsReady) return string.Empty;
-            return $"Свободно {Formatting.FormatSize(drive.AvailableFreeSpace)} из {Formatting.FormatSize(drive.TotalSize)}";
+            return F("Свободно {0} из {1}", Formatting.FormatSize(drive.AvailableFreeSpace), Formatting.FormatSize(drive.TotalSize));
         }
         catch
         {

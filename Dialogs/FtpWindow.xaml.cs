@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Windows.Graphics;
 using Windows.System;
+using static ArchCommander.Services.Localization;
 
 namespace ArchCommander.Dialogs;
 
@@ -23,8 +24,9 @@ public sealed partial class FtpWindow : Window
     {
         InitializeComponent();
 
-        Title = "FTP-клиент — ArchCommander";
+        Title = T("FTP-клиент — ArchCommander");
         RootGrid.RequestedTheme = App.CurrentTheme;
+        ThemeService.ApplyWindowBackground(RootGrid, App.CurrentTheme);
         WindowChrome.Apply(this, WindowChrome.IsLight(App.CurrentTheme));
 
         Closed += async (_, _) =>
@@ -81,7 +83,7 @@ public sealed partial class FtpWindow : Window
         if (_ftp.IsConnected)
         {
             await _ftp.DisconnectAsync();
-            ConnectButton.Content = "Подключиться";
+            ConnectButton.Content = T("Подключиться");
             RemoteList.ItemsSource = null;
             _entries.Clear();
             PathBox.Text = string.Empty;
@@ -92,7 +94,7 @@ public sealed partial class FtpWindow : Window
         string host = HostBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(host))
         {
-            ShowError("Укажите адрес FTP-сервера.");
+            ShowError(T("Укажите адрес FTP-сервера."));
             return;
         }
 
@@ -108,18 +110,18 @@ public sealed partial class FtpWindow : Window
             UseTls = TlsBox.IsChecked == true
         };
 
-        SetBusy(true, "Подключение…");
+        SetBusy(true, T("Подключение…"));
 
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(25));
             await _ftp.ConnectAsync(settings, cts.Token);
-            ConnectButton.Content = "Отключиться";
+            ConnectButton.Content = T("Отключиться");
             await LoadAsync("/");
         }
         catch (Exception ex)
         {
-            ShowError($"Не удалось подключиться:\n{ex.Message}");
+            ShowError(F("Не удалось подключиться:\n{0}", ex.Message));
         }
         finally
         {
@@ -149,7 +151,7 @@ public sealed partial class FtpWindow : Window
         }
         catch (Exception ex)
         {
-            ShowError($"Не удалось прочитать каталог:\n{ex.Message}");
+            ShowError(F("Не удалось прочитать каталог:\n{0}", ex.Message));
         }
     }
 
@@ -185,12 +187,12 @@ public sealed partial class FtpWindow : Window
         string target = App.ActivePanelPath;
         if (string.IsNullOrWhiteSpace(target) || !Directory.Exists(target))
         {
-            ShowError("Активная панель указывает на недоступный каталог.");
+            ShowError(T("Активная панель указывает на недоступный каталог."));
             return;
         }
 
         var plan = new List<(string Remote, string Local, long Size)>();
-        SetBusy(true, "Подготовка списка файлов…");
+        SetBusy(true, T("Подготовка списка файлов…"));
 
         try
         {
@@ -210,7 +212,7 @@ public sealed partial class FtpWindow : Window
         catch (Exception ex)
         {
             SetBusy(false, null);
-            ShowError($"Не удалось получить список файлов:\n{ex.Message}");
+            ShowError(F("Не удалось получить список файлов:\n{0}", ex.Message));
             return;
         }
 
@@ -218,7 +220,7 @@ public sealed partial class FtpWindow : Window
 
         if (plan.Count == 0)
         {
-            ShowError("В выбранных объектах нет файлов.");
+            ShowError(T("В выбранных объектах нет файлов."));
             return;
         }
 
@@ -227,8 +229,8 @@ public sealed partial class FtpWindow : Window
 
         var job = OperationManager.Instance.Enqueue(
             OperationKind.Copy,
-            "Загрузка с FTP",
-            $"{totalItems} файлов → {target}",
+            T("Загрузка с FTP"),
+            F("{0} файлов → {1}", totalItems, target),
             async (progress, _, token, pause) =>
             {
                 var result = new OperationResult();
@@ -283,7 +285,7 @@ public sealed partial class FtpWindow : Window
         var files = App.ActivePanelSelectedFiles;
         if (files.Count == 0)
         {
-            ShowError("В активной панели не выбраны файлы для загрузки.");
+            ShowError(T("В активной панели не выбраны файлы для загрузки."));
             return;
         }
 
@@ -295,11 +297,11 @@ public sealed partial class FtpWindow : Window
         }
 
         int totalItems = files.Count;
-        string description = $"{totalItems} файлов → {remoteDirectory}";
+        string description = F("{0} файлов → {1}", totalItems, remoteDirectory);
 
         var job = OperationManager.Instance.Enqueue(
             OperationKind.Copy,
-            "Отправка на FTP",
+            T("Отправка на FTP"),
             description,
             async (progress, _, token, pause) =>
             {
@@ -353,7 +355,7 @@ public sealed partial class FtpWindow : Window
         ProgressPanel.Visibility = Visibility.Visible;
         CancelButton.Visibility = Visibility.Visible;
         TransferProgress.Value = 0;
-        ProgressText.Text = "Подготовка…";
+        ProgressText.Text = T("Подготовка…");
 
         void Update()
         {
@@ -391,20 +393,20 @@ public sealed partial class FtpWindow : Window
         var dialog = new ContentDialog
         {
             XamlRoot = RootGrid.XamlRoot,
-            Title = "Удаление на сервере",
+            Title = T("Удаление на сервере"),
             Content = new TextBlock
             {
-                Text = $"Удалить {selected.Count} объект(ов) без возможности восстановления?",
+                Text = F("Удалить {0} объект(ов) без возможности восстановления?", selected.Count),
                 TextWrapping = TextWrapping.Wrap
             },
-            PrimaryButtonText = "Удалить",
-            CloseButtonText = "Отмена",
+            PrimaryButtonText = T("Удалить"),
+            CloseButtonText = T("Отмена"),
             DefaultButton = ContentDialogButton.Close
         };
 
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
 
-        SetBusy(true, "Удаление…");
+        SetBusy(true, T("Удаление…"));
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
@@ -415,7 +417,7 @@ public sealed partial class FtpWindow : Window
         }
         catch (Exception ex)
         {
-            ShowError($"Не удалось удалить:\n{ex.Message}");
+            ShowError(F("Не удалось удалить:\n{0}", ex.Message));
         }
         finally
         {
@@ -429,14 +431,14 @@ public sealed partial class FtpWindow : Window
     {
         if (_busy || !_ftp.IsConnected) return;
 
-        var input = new TextBox { PlaceholderText = "Имя каталога" };
+        var input = new TextBox { PlaceholderText = T("Имя каталога") };
         var dialog = new ContentDialog
         {
             XamlRoot = RootGrid.XamlRoot,
-            Title = "Новый каталог",
+            Title = T("Новый каталог"),
             Content = input,
-            PrimaryButtonText = "Создать",
-            CloseButtonText = "Отмена",
+            PrimaryButtonText = T("Создать"),
+            CloseButtonText = T("Отмена"),
             DefaultButton = ContentDialogButton.Primary
         };
 
@@ -445,7 +447,7 @@ public sealed partial class FtpWindow : Window
         string name = input.Text.Trim();
         if (name.Length == 0) return;
 
-        SetBusy(true, "Создание каталога…");
+        SetBusy(true, T("Создание каталога…"));
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -453,7 +455,7 @@ public sealed partial class FtpWindow : Window
         }
         catch (Exception ex)
         {
-            ShowError($"Не удалось создать каталог:\n{ex.Message}");
+            ShowError(F("Не удалось создать каталог:\n{0}", ex.Message));
         }
         finally
         {
@@ -472,10 +474,10 @@ public sealed partial class FtpWindow : Window
         var dialog = new ContentDialog
         {
             XamlRoot = RootGrid.XamlRoot,
-            Title = "Переименование на сервере",
+            Title = T("Переименование на сервере"),
             Content = input,
-            PrimaryButtonText = "Переименовать",
-            CloseButtonText = "Отмена",
+            PrimaryButtonText = T("Переименовать"),
+            CloseButtonText = T("Отмена"),
             DefaultButton = ContentDialogButton.Primary
         };
 
@@ -484,7 +486,7 @@ public sealed partial class FtpWindow : Window
         string name = input.Text.Trim();
         if (name.Length == 0 || name == entry.Name) return;
 
-        SetBusy(true, "Переименование…");
+        SetBusy(true, T("Переименование…"));
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -492,7 +494,7 @@ public sealed partial class FtpWindow : Window
         }
         catch (Exception ex)
         {
-            ShowError($"Не удалось переименовать:\n{ex.Message}");
+            ShowError(F("Не удалось переименовать:\n{0}", ex.Message));
         }
         finally
         {
@@ -549,7 +551,9 @@ public sealed partial class FtpWindow : Window
             TransferProgress.IsIndeterminate = true;
             ProgressText.Text = message;
         }
-        else if (!_busy && ProgressText.Text is "Подключение…" or "Удаление…" or "Создание каталога…" or "Переименование…" or "Подготовка списка файлов…")
+        else if (!_busy && (ProgressText.Text == T("Подключение…") || ProgressText.Text == T("Удаление…") ||
+                            ProgressText.Text == T("Создание каталога…") || ProgressText.Text == T("Переименование…") ||
+                            ProgressText.Text == T("Подготовка списка файлов…")))
         {
             ProgressPanel.Visibility = Visibility.Collapsed;
             ProgressText.Text = string.Empty;
@@ -580,7 +584,7 @@ public sealed partial class FtpWindow : Window
             XamlRoot = RootGrid.XamlRoot,
             Title = "FTP",
             Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
-            CloseButtonText = "Закрыть"
+            CloseButtonText = T("Закрыть")
         };
 
         await dialog.ShowAsync();

@@ -2,6 +2,7 @@ using System.Text;
 using ArchCommander.Models;
 using SharpCompress.Archives;
 using SharpCompress.Readers;
+using static ArchCommander.Services.Localization;
 
 namespace ArchCommander.Services;
 
@@ -146,7 +147,7 @@ public static class ArchiveService
             return memory.ToArray();
         }
 
-        throw new FileNotFoundException($"В архиве нет файла «{innerPath}».");
+        throw new FileNotFoundException(F("В архиве нет файла «{0}».", innerPath));
     }
 
     /// <summary>Извлекает выбранные элементы (и папки рекурсивно) в каталог назначения.</summary>
@@ -268,7 +269,7 @@ public static class ArchiveService
         }, cancellationToken).ConfigureAwait(false);
 
         result.ItemsDone = doneItems;
-        result.Summary = $"Извлечено объектов: {doneItems} из {totalItems}";
+        result.Summary = F("Извлечено объектов: {0} из {1}", doneItems, totalItems);
         return result;
     }
 

@@ -10,6 +10,7 @@ using Windows.Graphics;
 using Windows.Media.Core;
 using Windows.Media.Playback;
 using Windows.System;
+using static ArchCommander.Services.Localization;
 
 namespace ArchCommander.Dialogs;
 
@@ -41,7 +42,7 @@ public sealed class ViewerWindow : Window
 
     public ViewerWindow(string path)
     {
-        Title = $"{Path.GetFileName(path)} — просмотр";
+        Title = F("{0} — просмотр", Path.GetFileName(path));
 
         var grid = new Grid();
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -86,7 +87,7 @@ public sealed class ViewerWindow : Window
         {
             var error = new TextBlock
             {
-                Text = $"Не удалось открыть файл:\n{ex.Message}",
+                Text = F("Не удалось открыть файл:\n{0}", ex.Message),
                 Margin = new Thickness(16),
                 TextWrapping = TextWrapping.Wrap
             };
@@ -98,12 +99,13 @@ public sealed class ViewerWindow : Window
 
         grid.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(OnViewerKeyDown), true);
 
-        if (grid is FrameworkElement root)
+        if (grid is not null)
         {
-            root.RequestedTheme = App.CurrentTheme;
+            grid.RequestedTheme = App.CurrentTheme;
+            ThemeService.ApplyWindowBackground(grid, App.CurrentTheme);
             WindowChrome.Apply(this, WindowChrome.IsLight(App.CurrentTheme));
-            root.Opacity = 0;
-            UiAnimations.FadeIn(root, 200);
+            grid.Opacity = 0;
+            UiAnimations.FadeIn(grid, 200);
         }
 
         try
@@ -155,7 +157,7 @@ public sealed class ViewerWindow : Window
                 Opacity = 0.7,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 TextAlignment = TextAlignment.Center,
-                Text = "пробел — пауза, ←/→ — ±5 с, Esc — закрыть"
+                Text = T("пробел — пауза, ←/→ — ±5 с, Esc — закрыть")
             };
 
             var overlay = new StackPanel
@@ -188,14 +190,14 @@ public sealed class ViewerWindow : Window
                 TimeSpan duration = player.PlaybackSession?.NaturalDuration ?? TimeSpan.Zero;
                 if (duration > TimeSpan.Zero)
                 {
-                    info.Text = $"{FormatTime(duration)} · пробел — пауза, ←/→ — ±5 с";
+                    info.Text = F("{0} · пробел — пауза, ←/→ — ±5 с", FormatTime(duration));
                 }
             };        }
 
         player.MediaFailed += (_, args) =>
         {
-            error.Text = "Не удалось воспроизвести файл.\n" + args.ErrorMessage +
-                         "\n\nВозможно, для этого формата нужен дополнительный кодек Windows.";
+            error.Text = T("Не удалось воспроизвести файл.\n") + args.ErrorMessage +
+                         T("\n\nВозможно, для этого формата нужен дополнительный кодек Windows.");
             error.Visibility = Visibility.Visible;
         };
 
@@ -313,13 +315,13 @@ public sealed class ViewerWindow : Window
         };
         header.Children.Add(new TextBlock
         {
-            Text = isBinary ? "Двоичный файл (hex)" : $"Кодировка: {encodingName}",
+            Text = isBinary ? T("Двоичный файл (hex)") : F("Кодировка: {0}", encodingName),
             FontSize = 11,
             Opacity = 0.7
         });
         header.Children.Add(new TextBlock
         {
-            Text = truncated ? "(показаны первые мегабайты)" : string.Empty,
+            Text = truncated ? T("(показаны первые мегабайты)") : string.Empty,
             FontSize = 11,
             Opacity = 0.7
         });
