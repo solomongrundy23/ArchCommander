@@ -140,8 +140,8 @@ public sealed partial class MainWindow : Window
 
     private void ApplyBackdrop()
     {
-        // Mica/Acrylic работает во всех темах (включая AMOLED и новогоднюю),
-        // если включена настройка «Эффекты прозрачности».
+        // Mica/Acrylic работает во всех темах, кроме AMOLED, если включена
+        // настройка «Эффекты прозрачности».
         ThemeService.ApplyWindowBackdrop(this, _settings.TransparencyEnabled);
     }
 

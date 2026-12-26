@@ -119,11 +119,12 @@ public static class ThemeService
 
     /// <summary>
     /// Включает Mica/Acrylic для окна по тем же правилам, что и в главном окне:
-    /// эффект работает при включённой прозрачности в любой теме.
+    /// эффект работает при включённой прозрачности во всех темах, кроме AMOLED
+    /// (она всегда остаётся абсолютно чёрной и непрозрачной).
     /// </summary>
     public static bool ApplyWindowBackdrop(Window window, bool transparencyEnabled)
     {
-        bool allowEffects = transparencyEnabled;
+        bool allowEffects = transparencyEnabled && Mode != AppThemeMode.Amoled;
 
         try
         {
@@ -341,7 +342,7 @@ public static class ThemeService
         if (mode is not (AppThemeMode.Amoled or AppThemeMode.NewYear)) return;
 
         ThemePalette p = GetPalette(mode, systemLight: false);
-        bool transparent = transparencyEnabled;
+        bool transparent = transparencyEnabled && mode != AppThemeMode.Amoled;
 
         // Каждому ключу ThemeDictionaries нужен собственный экземпляр словаря
         // (один и тот же нельзя добавить в несколько мест).
@@ -368,9 +369,9 @@ public static class ThemeService
         Color hover = Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF);
         Color pressed = Color.FromArgb(0x55, 0xFF, 0xFF, 0xFF);
 
-        // При включённой прозрачности поверхности и элементы управления в AMOLED
-        // и новогодней теме тоже полупрозрачные — как в обычной тёмной теме,
-        // чтобы Mica/Acrylic просвечивал через панели, кнопки, поля и меню.
+        // При включённой прозрачности поверхности и элементы управления в новогодней
+        // теме тоже полупрозрачные — как в обычной тёмной теме, чтобы Mica/Acrylic
+        // просвечивал через панели, кнопки, поля и меню. AMOLED всегда непрозрачна.
         bool t = transparent;
         Color whiteTint = p.TextPrimary;
 

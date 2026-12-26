@@ -1,7 +1,7 @@
 ; Установщик ArchCommander (Inno Setup 6)
 
 #define MyAppName "ArchCommander"
-#define MyAppVersion "1.8.3"
+#define MyAppVersion "1.8.4"
 #define MyAppPublisher "ArchCommander"
 #define MyAppExeName "ArchCommander.exe"
 #define MyPublishDir "..\..\AppData\Local\Temp\opencode\publish"
