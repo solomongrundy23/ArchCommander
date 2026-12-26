@@ -76,7 +76,7 @@ public sealed partial class BackgroundOperationsWindow : Window
         var (palette, transparent) =
             ThemeService.ApplySecondaryWindowAppearance(this, RootGrid, App.CurrentTheme);
 
-        Color card = transparent ? ThemeService.TranslucentPanel(palette.IsLight) : palette.Tertiary;
+        Color card = transparent ? ThemeService.WithAlpha(palette.Panel, 0xB4) : palette.Tertiary;
         var cardBrush = new SolidColorBrush(card);
         CurrentPanel.Background = cardBrush;
         ConflictPanel.Background = cardBrush;

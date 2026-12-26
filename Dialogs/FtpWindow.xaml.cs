@@ -50,7 +50,7 @@ public sealed partial class FtpWindow : Window
             ThemeService.ApplySecondaryWindowAppearance(this, RootGrid, App.CurrentTheme);
 
         RemoteList.Background = transparent
-            ? new SolidColorBrush(ThemeService.TranslucentPanel(palette.IsLight))
+            ? new SolidColorBrush(ThemeService.TranslucentPanel(palette))
             : null;
 
         WindowChrome.Apply(this, palette.IsLight);

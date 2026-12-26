@@ -139,8 +139,8 @@ public sealed partial class MainWindow : Window
 
     private void ApplyBackdrop()
     {
-        // AMOLED и новогодняя тема — только непрозрачные собственные цвета,
-        // без Mica/Acrylic, иначе «очень чёрный» фон размывается.
+        // Mica/Acrylic работает во всех темах (включая AMOLED и новогоднюю),
+        // если включена настройка «Эффекты прозрачности».
         ThemeService.ApplyWindowBackdrop(this, _settings.TransparencyEnabled);
     }
 
@@ -148,20 +148,19 @@ public sealed partial class MainWindow : Window
     {
         bool light = RootGrid.ActualTheme == ElementTheme.Light;
         ThemePalette palette = ThemeService.GetPalette(App.ThemeMode, light);
-        bool custom = palette.IsCustom;
-        bool transparent = !custom && _settings.TransparencyEnabled && SystemBackdrop is not null;
+        bool transparent = _settings.TransparencyEnabled && SystemBackdrop is not null;
 
-        Color page = custom || !transparent
-            ? palette.Page
-            : Color.FromArgb(0x00, 0x00, 0x00, 0x00);
+        Color page = transparent
+            ? Color.FromArgb(0x00, 0x00, 0x00, 0x00)
+            : palette.Page;
 
-        Color surface = custom || !transparent
-            ? palette.Bar
-            : light ? Color.FromArgb(0xA8, 0xFA, 0xFA, 0xFA) : Color.FromArgb(0xA8, 0x2C, 0x2C, 0x2C);
+        Color surface = transparent
+            ? ThemeService.WithAlpha(palette.Bar, 0xA8)
+            : palette.Bar;
 
-        Color tertiary = custom || !transparent
-            ? palette.Tertiary
-            : light ? Color.FromArgb(0x8C, 0xEA, 0xEA, 0xEA) : Color.FromArgb(0x8C, 0x27, 0x27, 0x27);
+        Color tertiary = transparent
+            ? ThemeService.WithAlpha(palette.Tertiary, 0x8C)
+            : palette.Tertiary;
 
         RootGrid.Background = new SolidColorBrush(page);
         ToolbarBorder.Background = new SolidColorBrush(surface);

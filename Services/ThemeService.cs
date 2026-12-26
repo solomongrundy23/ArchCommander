@@ -54,8 +54,8 @@ public sealed class ThemePalette
 
 /// <summary>
 /// Темы оформления: системная, светлая, тёмная, AMOLED (чисто чёрная контрастная)
-/// и новогодняя (тёмно-синяя с золотом). Для AMOLED и новогодней темы дополнительно
-/// подменяются системные кисти WinUI через словарь переопределений приложения.
+/// и новогодняя (тёмно-зелёная с красным акцентом). Для AMOLED и новогодней темы
+/// дополнительно подменяются системные кисти WinUI через словарь переопределений приложения.
 /// </summary>
 public static class ThemeService
 {
@@ -119,12 +119,11 @@ public static class ThemeService
 
     /// <summary>
     /// Включает Mica/Acrylic для окна по тем же правилам, что и в главном окне:
-    /// эффект работает при включённой прозрачности и только в обычных темах
-    /// (в AMOLED и новогодней фон должен оставаться непрозрачным).
+    /// эффект работает при включённой прозрачности в любой теме.
     /// </summary>
     public static bool ApplyWindowBackdrop(Window window, bool transparencyEnabled)
     {
-        bool allowEffects = transparencyEnabled && !IsCustom;
+        bool allowEffects = transparencyEnabled;
 
         try
         {
@@ -149,9 +148,11 @@ public static class ThemeService
         return window.SystemBackdrop is not null;
     }
 
+    /// <summary>Цвет темы с заданной прозрачностью (для полупрозрачных поверхностей).</summary>
+    public static Color WithAlpha(Color color, byte alpha) => Color.FromArgb(alpha, color.R, color.G, color.B);
+
     /// <summary>Полупрозрачная «панель» поверх Mica/Acrylic (как у панелей главного окна).</summary>
-    public static Color TranslucentPanel(bool light) =>
-        light ? Rgb(0xB4, 0xFB, 0xFB, 0xFB) : Rgb(0xB4, 0x1E, 0x1E, 0x1E);
+    public static Color TranslucentPanel(ThemePalette palette) => WithAlpha(palette.Panel, 0xB4);
 
     /// <summary>
     /// Применяет оформление к дополнительному окну (FTP, фоновые операции, просмотрщик):
@@ -180,7 +181,7 @@ public static class ThemeService
 
         ThemePalette palette = GetPalette(Mode, light);
         bool backdrop = ApplyWindowBackdrop(window, App.TransparencyEnabled);
-        bool transparent = backdrop && !palette.IsCustom;
+        bool transparent = backdrop;
 
         root.Background = new SolidColorBrush(
             transparent ? Color.FromArgb(0x00, 0x00, 0x00, 0x00) : palette.Page);

@@ -926,12 +926,12 @@ public sealed partial class FilePanel : UserControl
     public void ApplySurface(bool transparent, bool light)
     {
         ThemePalette palette = ThemeService.GetPalette(ThemeService.Mode, light);
-        bool useTransparency = transparent && !palette.IsCustom;
+        bool useTransparency = transparent;
 
-        Color panel = useTransparency ? ThemeService.TranslucentPanel(light) : palette.Panel;
+        Color panel = useTransparency ? ThemeService.TranslucentPanel(palette) : palette.Panel;
 
         Color bar = useTransparency
-            ? light ? Color.FromArgb(0x99, 0xF3, 0xF3, 0xF3) : Color.FromArgb(0x99, 0x2B, 0x2B, 0x2B)
+            ? ThemeService.WithAlpha(palette.Bar, 0x99)
             : palette.Bar;
 
         PanelBorder.Background = new SolidColorBrush(panel);

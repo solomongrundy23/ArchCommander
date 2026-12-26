@@ -88,7 +88,7 @@ public sealed class ViewerWindow : Window
             {
                 content = CreateTextContent(
                     path,
-                    transparent ? ThemeService.TranslucentPanel(palette.IsLight) : null);
+                    transparent ? ThemeService.TranslucentPanel(palette) : null);
             }
 
             Grid.SetRow(content, 1);
@@ -137,7 +137,7 @@ public sealed class ViewerWindow : Window
         {
             if (transparent)
             {
-                _textViewer.Background = new SolidColorBrush(ThemeService.TranslucentPanel(palette.IsLight));
+                _textViewer.Background = new SolidColorBrush(ThemeService.TranslucentPanel(palette));
             }
             else
             {
