@@ -20,9 +20,9 @@
     <AssemblyTitle>ArchCommander</AssemblyTitle>
     <Description>Двухпанельный файловый менеджер для Windows</Description>
     <Company>ArchCommander</Company>
-    <Version>1.8.2</Version>
-    <FileVersion>1.8.2.0</FileVersion>
-    <AssemblyVersion>1.8.2.0</AssemblyVersion>
+    <Version>1.8.3</Version>
+    <FileVersion>1.8.3.0</FileVersion>
+    <AssemblyVersion>1.8.3.0</AssemblyVersion>
     <DefaultLanguage>ru-RU</DefaultLanguage>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>

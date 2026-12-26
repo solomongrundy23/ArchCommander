@@ -326,7 +326,7 @@ public static class ThemeService
     /// Подменяет системные кисти WinUI для AMOLED и новогодней темы (фон, текст,
     /// кнопки, списки, диалоги, всплывающие меню). Для обычных тем словарь убирается.
     /// </summary>
-    public static void ApplyResourceOverrides(AppThemeMode mode, bool systemLight)
+    public static void ApplyResourceOverrides(AppThemeMode mode, bool systemLight, bool transparencyEnabled = false)
     {
         var app = Application.Current;
         if (app is null) return;
@@ -341,52 +341,59 @@ public static class ThemeService
         if (mode is not (AppThemeMode.Amoled or AppThemeMode.NewYear)) return;
 
         ThemePalette p = GetPalette(mode, systemLight: false);
+        bool transparent = transparencyEnabled;
 
         // Каждому ключу ThemeDictionaries нужен собственный экземпляр словаря
         // (один и тот же нельзя добавить в несколько мест).
         var dict = new ResourceDictionary();
-        dict.ThemeDictionaries["Default"] = BuildBrushDictionary(p);
-        dict.ThemeDictionaries["Dark"] = BuildBrushDictionary(p);
-        dict.ThemeDictionaries["Light"] = BuildBrushDictionary(p);
+        dict.ThemeDictionaries["Default"] = BuildBrushDictionary(p, transparent);
+        dict.ThemeDictionaries["Dark"] = BuildBrushDictionary(p, transparent);
+        dict.ThemeDictionaries["Light"] = BuildBrushDictionary(p, transparent);
 
         _overrideDictionary = dict;
         app.Resources.MergedDictionaries.Add(dict);
     }
 
-    private static ResourceDictionary BuildBrushDictionary(ThemePalette p)
+    private static ResourceDictionary BuildBrushDictionary(ThemePalette p, bool transparent)
     {
         var d = new ResourceDictionary();
-        AddThemeBrushes(d, p);
+        AddThemeBrushes(d, p, transparent);
         return d;
     }
 
-    private static void AddThemeBrushes(ResourceDictionary d, ThemePalette p)
+    private static void AddThemeBrushes(ResourceDictionary d, ThemePalette p, bool transparent)
     {
         void B(string key, Color color) => d[key] = new SolidColorBrush(color);
         Color border = p.Border;
         Color hover = Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF);
         Color pressed = Color.FromArgb(0x55, 0xFF, 0xFF, 0xFF);
 
-        B("ApplicationPageBackgroundThemeBrush", p.Page);
-        B("SolidBackgroundFillColorBaseBrush", p.Page);
-        B("SolidBackgroundFillColorBaseAltBrush", p.Panel);
-        B("SolidBackgroundFillColorSecondaryBrush", p.Bar);
-        B("SolidBackgroundFillColorTertiaryBrush", p.Tertiary);
-        B("SolidBackgroundFillColorQuarternaryBrush", p.Tertiary);
+        // При включённой прозрачности поверхности и элементы управления в AMOLED
+        // и новогодней теме тоже полупрозрачные — как в обычной тёмной теме,
+        // чтобы Mica/Acrylic просвечивал через панели, кнопки, поля и меню.
+        bool t = transparent;
+        Color whiteTint = p.TextPrimary;
+
+        B("ApplicationPageBackgroundThemeBrush", t ? WithAlpha(p.Page, 0xB4) : p.Page);
+        B("SolidBackgroundFillColorBaseBrush", t ? WithAlpha(p.Page, 0xB4) : p.Page);
+        B("SolidBackgroundFillColorBaseAltBrush", t ? WithAlpha(p.Panel, 0xB4) : p.Panel);
+        B("SolidBackgroundFillColorSecondaryBrush", t ? WithAlpha(p.Bar, 0xA8) : p.Bar);
+        B("SolidBackgroundFillColorTertiaryBrush", t ? WithAlpha(p.Tertiary, 0x8C) : p.Tertiary);
+        B("SolidBackgroundFillColorQuarternaryBrush", t ? WithAlpha(p.Tertiary, 0x8C) : p.Tertiary);
         B("SolidBackgroundFillColorTransparentBrush", Color.FromArgb(0x00, 0x00, 0x00, 0x00));
-        B("LayerFillColorDefaultBrush", p.Panel);
-        B("LayerFillColorAltBrush", p.Bar);
-        B("CardBackgroundFillColorDefaultBrush", p.Bar);
-        B("CardBackgroundFillColorSecondaryBrush", p.Tertiary);
-        B("ControlFillColorDefaultBrush", p.ControlFill);
-        B("ControlFillColorSecondaryBrush", p.ControlFillHover);
-        B("ControlFillColorTertiaryBrush", p.ControlFillPressed);
-        B("ControlFillColorQuarternaryBrush", p.ControlFillPressed);
+        B("LayerFillColorDefaultBrush", t ? WithAlpha(p.Panel, 0xB4) : p.Panel);
+        B("LayerFillColorAltBrush", t ? WithAlpha(p.Bar, 0xA8) : p.Bar);
+        B("CardBackgroundFillColorDefaultBrush", t ? WithAlpha(p.Bar, 0xB4) : p.Bar);
+        B("CardBackgroundFillColorSecondaryBrush", t ? WithAlpha(p.Tertiary, 0x8C) : p.Tertiary);
+        B("ControlFillColorDefaultBrush", t ? WithAlpha(whiteTint, 0x14) : p.ControlFill);
+        B("ControlFillColorSecondaryBrush", t ? WithAlpha(whiteTint, 0x1F) : p.ControlFillHover);
+        B("ControlFillColorTertiaryBrush", t ? WithAlpha(whiteTint, 0x33) : p.ControlFillPressed);
+        B("ControlFillColorQuarternaryBrush", t ? WithAlpha(whiteTint, 0x4D) : p.ControlFillPressed);
         B("ControlFillColorDisabledBrush", Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF));
-        B("ControlAltFillColorSecondaryBrush", p.Bar);
-        B("ControlAltFillColorTertiaryBrush", p.Tertiary);
-        B("ControlAltFillColorQuarternaryBrush", p.ControlFill);
-        B("ControlSolidFillColorDefaultBrush", p.ControlFill);
+        B("ControlAltFillColorSecondaryBrush", t ? WithAlpha(whiteTint, 0x0F) : p.Bar);
+        B("ControlAltFillColorTertiaryBrush", t ? WithAlpha(whiteTint, 0x1A) : p.Tertiary);
+        B("ControlAltFillColorQuarternaryBrush", t ? WithAlpha(whiteTint, 0x26) : p.ControlFill);
+        B("ControlSolidFillColorDefaultBrush", t ? WithAlpha(p.Bar, 0xE6) : p.ControlFill);
         B("SubtleFillColorSecondaryBrush", hover);
         B("SubtleFillColorTertiaryBrush", pressed);
         B("SubtleFillColorTransparentBrush", Color.FromArgb(0x00, 0x00, 0x00, 0x00));
@@ -427,13 +434,13 @@ public static class ThemeService
         B("ListViewItemForegroundSelected", p.SelectionText);
         B("MenuBarItemBackgroundPointerOver", Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF));
         B("MenuBarItemBackgroundPressed", Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF));
-        B("MenuFlyoutPresenterBackground", p.Bar);
+        B("MenuFlyoutPresenterBackground", t ? WithAlpha(p.Bar, 0xD9) : p.Bar);
         B("MenuFlyoutPresenterBorderBrush", border);
-        B("FlyoutPresenterBackground", p.Bar);
+        B("FlyoutPresenterBackground", t ? WithAlpha(p.Bar, 0xD9) : p.Bar);
         B("FlyoutPresenterBorderBrush", border);
-        B("ContentDialogBackground", p.Panel);
+        B("ContentDialogBackground", t ? WithAlpha(p.Panel, 0xE6) : p.Panel);
         B("ContentDialogBorderBrush", border);
-        B("ScrollBarTrackFill", Color.FromArgb(0xFF, p.Page.R, p.Page.G, p.Page.B));
+        B("ScrollBarTrackFill", t ? Color.FromArgb(0x00, 0x00, 0x00, 0x00) : Color.FromArgb(0xFF, p.Page.R, p.Page.G, p.Page.B));
         B("ScrollBarThumbFill", Color.FromArgb(0x99, p.TextSecondary.R, p.TextSecondary.G, p.TextSecondary.B));
         B("ScrollBarThumbFillPointerOver", Color.FromArgb(0xCC, p.TextSecondary.R, p.TextSecondary.G, p.TextSecondary.B));
         B("ScrollBarThumbFillPressed", p.TextSecondary);

@@ -100,7 +100,8 @@ public sealed partial class MainWindow : Window
 
         ThemeService.ApplyResourceOverrides(
             App.ThemeMode,
-            systemLight: Application.Current.RequestedTheme == ApplicationTheme.Light);
+            systemLight: Application.Current.RequestedTheme == ApplicationTheme.Light,
+            transparencyEnabled: _settings.TransparencyEnabled);
 
         ThemeSystemItem.IsChecked = App.ThemeMode == AppThemeMode.System;
         ThemeLightItem.IsChecked = App.ThemeMode == AppThemeMode.Light;
