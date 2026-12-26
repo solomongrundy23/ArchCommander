@@ -20,6 +20,14 @@ public partial class App : Application
     /// <summary>Режим темы: System / Light / Dark / Amoled / NewYear.</summary>
     public static AppThemeMode ThemeMode { get; set; } = AppThemeMode.System;
 
+    /// <summary>Включены ли эффекты прозрачности (Mica/Acrylic) в главном и дополнительных окнах.</summary>
+    public static bool TransparencyEnabled { get; set; } = true;
+
+    /// <summary>Оформление (тема/прозрачность) изменилось — дополнительные окна обновляют вид.</summary>
+    public static event EventHandler? AppearanceChanged;
+
+    public static void NotifyAppearanceChanged() => AppearanceChanged?.Invoke(null, EventArgs.Empty);
+
     public App()
     {
         InitializeComponent();

@@ -3,7 +3,9 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Windows.Graphics;
+using Windows.UI;
 using Windows.System;
 using static ArchCommander.Services.Localization;
 
@@ -25,18 +27,33 @@ public sealed partial class FtpWindow : Window
         InitializeComponent();
 
         Title = T("FTP-клиент — ArchCommander");
-        RootGrid.RequestedTheme = App.CurrentTheme;
-        ThemeService.ApplyWindowBackground(RootGrid, App.CurrentTheme);
-        WindowChrome.Apply(this, WindowChrome.IsLight(App.CurrentTheme));
+        App.AppearanceChanged += OnAppearanceChanged;
+        ApplyAppearance();
 
         Closed += async (_, _) =>
         {
+            App.AppearanceChanged -= OnAppearanceChanged;
             if (ReferenceEquals(_instance, this)) _instance = null;
             await _ftp.DisposeAsync();
         };
 
         ApplySize();
         UpdateButtons();
+    }
+
+    private void OnAppearanceChanged(object? sender, EventArgs e) => ApplyAppearance();
+
+    /// <summary>Тема, прозрачность (Mica/Acrylic) и полупрозрачный список — как в главном окне.</summary>
+    private void ApplyAppearance()
+    {
+        var (palette, transparent) =
+            ThemeService.ApplySecondaryWindowAppearance(this, RootGrid, App.CurrentTheme);
+
+        RemoteList.Background = transparent
+            ? new SolidColorBrush(ThemeService.TranslucentPanel(palette.IsLight))
+            : null;
+
+        WindowChrome.Apply(this, palette.IsLight);
     }
 
     public static FtpWindow ShowWindow()

@@ -928,9 +928,7 @@ public sealed partial class FilePanel : UserControl
         ThemePalette palette = ThemeService.GetPalette(ThemeService.Mode, light);
         bool useTransparency = transparent && !palette.IsCustom;
 
-        Color panel = useTransparency
-            ? light ? Color.FromArgb(0xB4, 0xFB, 0xFB, 0xFB) : Color.FromArgb(0xB4, 0x1E, 0x1E, 0x1E)
-            : palette.Panel;
+        Color panel = useTransparency ? ThemeService.TranslucentPanel(light) : palette.Panel;
 
         Color bar = useTransparency
             ? light ? Color.FromArgb(0x99, 0xF3, 0xF3, 0xF3) : Color.FromArgb(0x99, 0x2B, 0x2B, 0x2B)

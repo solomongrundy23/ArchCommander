@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Graphics;
+using Windows.UI;
 using Windows.Media.Core;
 using Windows.Media.Playback;
 using Windows.System;
@@ -39,12 +40,20 @@ public sealed class ViewerWindow : Window
     private const int MaxHexBytes = 64 * 1024;
 
     private MediaPlayer? _player;
+    private readonly Grid _root;
+    private TextBox? _textViewer;
 
     public ViewerWindow(string path)
     {
         Title = F("{0} — просмотр", Path.GetFileName(path));
 
         var grid = new Grid();
+        _root = grid;
+
+        App.AppearanceChanged += OnAppearanceChanged;
+        var (palette, transparent) =
+            ThemeService.ApplySecondaryWindowAppearance(this, grid, App.CurrentTheme);
+
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
@@ -77,7 +86,9 @@ public sealed class ViewerWindow : Window
             }
             else
             {
-                content = CreateTextContent(path);
+                content = CreateTextContent(
+                    path,
+                    transparent ? ThemeService.TranslucentPanel(palette.IsLight) : null);
             }
 
             Grid.SetRow(content, 1);
@@ -98,15 +109,11 @@ public sealed class ViewerWindow : Window
         Content = grid;
 
         grid.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(OnViewerKeyDown), true);
+        Closed += (_, _) => App.AppearanceChanged -= OnAppearanceChanged;
 
-        if (grid is not null)
-        {
-            grid.RequestedTheme = App.CurrentTheme;
-            ThemeService.ApplyWindowBackground(grid, App.CurrentTheme);
-            WindowChrome.Apply(this, WindowChrome.IsLight(App.CurrentTheme));
-            grid.Opacity = 0;
-            UiAnimations.FadeIn(grid, 200);
-        }
+        WindowChrome.Apply(this, palette.IsLight);
+        grid.Opacity = 0;
+        UiAnimations.FadeIn(grid, 200);
 
         try
         {
@@ -119,6 +126,26 @@ public sealed class ViewerWindow : Window
         {
             // размер окна не критичен
         }
+    }
+
+    private void OnAppearanceChanged(object? sender, EventArgs e)
+    {
+        var (palette, transparent) =
+            ThemeService.ApplySecondaryWindowAppearance(this, _root, App.CurrentTheme);
+
+        if (_textViewer is not null)
+        {
+            if (transparent)
+            {
+                _textViewer.Background = new SolidColorBrush(ThemeService.TranslucentPanel(palette.IsLight));
+            }
+            else
+            {
+                _textViewer.ClearValue(Control.BackgroundProperty);
+            }
+        }
+
+        WindowChrome.Apply(this, palette.IsLight);
     }
 
     private FrameworkElement CreateMediaContent(string path, bool audio)
@@ -303,7 +330,7 @@ public sealed class ViewerWindow : Window
         };
     }
 
-    private static FrameworkElement CreateTextContent(string path)
+    private FrameworkElement CreateTextContent(string path, Color? background)
     {
         string text = ReadPreview(path, out bool truncated, out bool isBinary, out string encodingName);
 
@@ -328,7 +355,6 @@ public sealed class ViewerWindow : Window
 
         var viewer = new TextBox
         {
-            Text = text,
             IsReadOnly = true,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.NoWrap,
@@ -337,8 +363,15 @@ public sealed class ViewerWindow : Window
             BorderThickness = new Thickness(0),
             IsSpellCheckEnabled = false,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            VerticalAlignment = VerticalAlignment.Stretch
+            VerticalAlignment = VerticalAlignment.Stretch,
+            Text = text
         };
+
+        if (background is Color textBackground)
+        {
+            viewer.Background = new SolidColorBrush(textBackground);
+        }
+        _textViewer = viewer;
 
         var grid = new Grid();
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });

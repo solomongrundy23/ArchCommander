@@ -96,6 +96,7 @@ public sealed partial class MainWindow : Window
         App.ThemeMode = App.ParseThemeMode(_settings.Theme);
         App.CurrentTheme = ThemeService.ToElementTheme(App.ThemeMode);
         App.AnimationsEnabled = _settings.AnimationsEnabled;
+        App.TransparencyEnabled = _settings.TransparencyEnabled;
 
         ThemeService.ApplyResourceOverrides(
             App.ThemeMode,
@@ -124,6 +125,7 @@ public sealed partial class MainWindow : Window
         ApplySurfaces();
         ApplyTitleBarTheme();
         ApplyHolidayDecor();
+        App.NotifyAppearanceChanged();
     }
 
     private void ApplyWindowIcon() => WindowChrome.SetIcon(this, RootGrid.ActualTheme == ElementTheme.Light);
@@ -139,27 +141,7 @@ public sealed partial class MainWindow : Window
     {
         // AMOLED и новогодняя тема — только непрозрачные собственные цвета,
         // без Mica/Acrylic, иначе «очень чёрный» фон размывается.
-        bool allowEffects = _settings.TransparencyEnabled && !ThemeService.IsCustom;
-
-        try
-        {
-            if (allowEffects && DesktopAcrylicController.IsSupported())
-            {
-                SystemBackdrop = new DesktopAcrylicBackdrop();
-            }
-            else if (allowEffects && MicaController.IsSupported())
-            {
-                SystemBackdrop = new MicaBackdrop();
-            }
-            else
-            {
-                SystemBackdrop = null;
-            }
-        }
-        catch
-        {
-            SystemBackdrop = null;
-        }
+        ThemeService.ApplyWindowBackdrop(this, _settings.TransparencyEnabled);
     }
 
     private void ApplySurfaces()

@@ -1,3 +1,4 @@
+using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -116,9 +117,60 @@ public static class ThemeService
 
     public static Color CursorAccent(ThemePalette palette) => palette.Accent;
 
-    /// <summary>Фон корневого элемента дополнительного окна (FTP, фоновые операции, просмотрщик).</summary>
-    public static void ApplyWindowBackground(Panel root, ElementTheme theme)
+    /// <summary>
+    /// Включает Mica/Acrylic для окна по тем же правилам, что и в главном окне:
+    /// эффект работает при включённой прозрачности и только в обычных темах
+    /// (в AMOLED и новогодней фон должен оставаться непрозрачным).
+    /// </summary>
+    public static bool ApplyWindowBackdrop(Window window, bool transparencyEnabled)
     {
+        bool allowEffects = transparencyEnabled && !IsCustom;
+
+        try
+        {
+            if (allowEffects && DesktopAcrylicController.IsSupported())
+            {
+                window.SystemBackdrop = new DesktopAcrylicBackdrop();
+            }
+            else if (allowEffects && MicaController.IsSupported())
+            {
+                window.SystemBackdrop = new MicaBackdrop();
+            }
+            else
+            {
+                window.SystemBackdrop = null;
+            }
+        }
+        catch
+        {
+            window.SystemBackdrop = null;
+        }
+
+        return window.SystemBackdrop is not null;
+    }
+
+    /// <summary>Полупрозрачная «панель» поверх Mica/Acrylic (как у панелей главного окна).</summary>
+    public static Color TranslucentPanel(bool light) =>
+        light ? Rgb(0xB4, 0xFB, 0xFB, 0xFB) : Rgb(0xB4, 0x1E, 0x1E, 0x1E);
+
+    /// <summary>
+    /// Применяет оформление к дополнительному окну (FTP, фоновые операции, просмотрщик):
+    /// тема, backdrop, прозрачный/непрозрачный фон корня. Возвращает палитру и признак
+    /// активной прозрачности (true — фон корня должен быть прозрачным).
+    /// </summary>
+    public static (ThemePalette Palette, bool Transparent) ApplySecondaryWindowAppearance(
+        Window window, Panel root, ElementTheme theme)
+    {
+        root.RequestedTheme = theme;
+
+        if (IsCustom)
+        {
+            // Сброс кэша ThemeResource: Light → Dark заставляет WinUI перечитать
+            // переопределённые кисти выбранной темы.
+            root.RequestedTheme = ElementTheme.Light;
+            root.RequestedTheme = ElementTheme.Dark;
+        }
+
         bool light = theme switch
         {
             ElementTheme.Light => true,
@@ -126,7 +178,14 @@ public static class ThemeService
             _ => Application.Current.RequestedTheme == ApplicationTheme.Light
         };
 
-        root.Background = new SolidColorBrush(GetPalette(Mode, light).Page);
+        ThemePalette palette = GetPalette(Mode, light);
+        bool backdrop = ApplyWindowBackdrop(window, App.TransparencyEnabled);
+        bool transparent = backdrop && !palette.IsCustom;
+
+        root.Background = new SolidColorBrush(
+            transparent ? Color.FromArgb(0x00, 0x00, 0x00, 0x00) : palette.Page);
+
+        return (palette, transparent);
     }
 
     private static Color Rgb(byte r, byte g, byte b, byte a = 0xFF) => Color.FromArgb(a, r, g, b);

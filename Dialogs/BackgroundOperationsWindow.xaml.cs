@@ -3,8 +3,10 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Windows.Graphics;
+using Windows.UI;
 using static ArchCommander.Services.Localization;
 
 namespace ArchCommander.Dialogs;
@@ -27,9 +29,8 @@ public sealed partial class BackgroundOperationsWindow : Window
 
         Title = T("Фоновые операции — ArchCommander");
 
-        RootGrid.RequestedTheme = App.CurrentTheme;
-        ThemeService.ApplyWindowBackground(RootGrid, App.CurrentTheme);
-        WindowChrome.Apply(this, WindowChrome.IsLight(App.CurrentTheme));
+        App.AppearanceChanged += OnAppearanceChanged;
+        ApplyAppearance();
 
         if (App.AnimationsEnabled)
         {
@@ -67,6 +68,22 @@ public sealed partial class BackgroundOperationsWindow : Window
 
     public static BackgroundOperationsWindow? Instance => _instance;
 
+    private void OnAppearanceChanged(object? sender, EventArgs e) => ApplyAppearance();
+
+    /// <summary>Тема, прозрачность (Mica/Acrylic) и полупрозрачные карточки — как в главном окне.</summary>
+    private void ApplyAppearance()
+    {
+        var (palette, transparent) =
+            ThemeService.ApplySecondaryWindowAppearance(this, RootGrid, App.CurrentTheme);
+
+        Color card = transparent ? ThemeService.TranslucentPanel(palette.IsLight) : palette.Tertiary;
+        var cardBrush = new SolidColorBrush(card);
+        CurrentPanel.Background = cardBrush;
+        ConflictPanel.Background = cardBrush;
+
+        WindowChrome.Apply(this, palette.IsLight);
+    }
+
     private void PlayFadeIn()
     {
         UiAnimations.FadeInWithSlide(RootGrid, 10, 200);
@@ -97,6 +114,7 @@ public sealed partial class BackgroundOperationsWindow : Window
 
     private void OnClosed(object sender, WindowEventArgs args)
     {
+        App.AppearanceChanged -= OnAppearanceChanged;
         _timer.Stop();
         OperationManager.Instance.QueueChanged -= OnQueueChanged;
 
